@@ -163,4 +163,6 @@ the Python API, troubleshooting and the limitations of this version.
 
 ## Contact
 
+Developed by [EarthFocus](https://earthfocus.io).
+
 Report issues or comments to info [at] earthfocus [dot] io
