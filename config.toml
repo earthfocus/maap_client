@@ -1,6 +1,7 @@
 # MAAP Client Configuration
-# Copy this file to ~/.maap/config.toml to customize settings
-# Without this file, all data is stored under ~/.maap/ by default
+# Copy this file to ~/.config/maap/config.toml (or ~/.maap/config.toml in an install
+# from before 0.3.1) to customize settings. Without it, the defaults follow the XDG
+# base directories (see 'maap config').
 
 # Top-level keys must come before any [table].
 # Mission used when the collection or URLs do not decide it, after --mission,
@@ -14,7 +15,7 @@ data_dir = "/data/earthcare/maap-client/data"
 catalog_dir = "/data/earthcare/maap-client/catalogs"
 built_catalog_dir = "/data/earthcare/maap-client/built_catalogs"
 registry_dir = "/data/earthcare/maap-client/registry"
-credentials_file = "~/.maap/credentials.txt"
+credentials_file = "~/.config/maap/credentials.txt"
 
 [api]
 catalog_url = "https://catalog.maap.eo.esa.int/catalogue"

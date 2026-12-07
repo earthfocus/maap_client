@@ -2,7 +2,7 @@
 
 The text files that track download workflows (found URLs, completed downloads and
 marked files) are stored in `registry_dir` from the configuration file
-(default: `~/.maap/registry`, see `maap config`), not in this folder. Its contents
+(default: `~/.local/state/maap/registry`, see `maap config`), not in this folder. Its contents
 are ignored by git.
 
 Layout:

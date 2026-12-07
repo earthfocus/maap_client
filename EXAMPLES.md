@@ -56,10 +56,42 @@ default_formats:   h5, eof, dbl
 ### Priority
 
 Settings are resolved in order (highest first): CLI arguments, environment variables,
-the config file (`~/.maap/config.toml`, or `-c FILE`), built-in defaults.
+the config file, built-in defaults.
+
+The config file is, highest first: `-c FILE` (a global option, before the
+sub-command), `MAAP_CONFIG`, `~/.config/maap/config.toml`, `~/.maap/config.toml`.
+A `-c` or `MAAP_CONFIG` file that does not exist is an error (exit 4).
+
+### Default locations
+
+Since 0.3.1 the defaults follow the XDG base directories (`XDG_CONFIG_HOME`,
+`XDG_DATA_HOME`, `XDG_STATE_HOME` are honoured):
+
+| | Default |
+|---|---|
+| `config.toml`, `credentials.txt` | `~/.config/maap/` |
+| `data/`, `catalogs/`, `built_catalogs/` | `~/.local/share/maap/` |
+| `registry/`, `active_mission` | `~/.local/state/maap/` |
+
+If `~/.maap/` exists (an install from an earlier version) and no
+`~/.local/share/maap` or `~/.local/state/maap` does, everything stays under `~/.maap/`
+as before. `maap config` shows the layout in use. To move an existing install:
+
+```bash
+mkdir -p ~/.config/maap ~/.local/share/maap ~/.local/state/maap
+mv ~/.maap/config.toml ~/.maap/credentials.txt ~/.config/maap/
+mv ~/.maap/data ~/.maap/catalogs ~/.maap/built_catalogs ~/.local/share/maap/
+mv ~/.maap/registry ~/.maap/active_mission ~/.local/state/maap/
+rmdir ~/.maap
+```
+
+Move only what exists, and update `credentials_file` in `[paths]` if it points into
+`~/.maap/`. If you version `~/.config` in a dotfiles repository, exclude
+`~/.config/maap/credentials.txt` (and `chmod 600` it).
 
 ### Environment variables
 
+- `MAAP_CONFIG` - config file path
 - `MAAP_DATA_DIR` - download directory
 - `MAAP_CATALOG_DIR` - catalog queryables directory
 - `MAAP_BUILT_CATALOG_DIR` - built catalogs directory
@@ -80,7 +112,7 @@ data_dir = "/data/maap/data"
 catalog_dir = "/data/maap/catalogs"
 built_catalog_dir = "/data/maap/built_catalogs"
 registry_dir = "/data/maap/registry"
-credentials_file = "~/.maap/credentials.txt"
+credentials_file = "~/.config/maap/credentials.txt"
 
 [api]
 catalog_url = "https://catalog.maap.eo.esa.int/catalogue"
@@ -108,7 +140,7 @@ is still accepted: it is read as the overrides of the named mission and as `defa
 
 ```bash
 maap mission list            # known missions; the active one is marked with its source
-maap mission use Biomass     # persist the active mission (~/.maap/active_mission)
+maap mission use Biomass     # persist the active mission (~/.local/state/maap/active_mission)
 maap mission show            # profile of the active mission
 maap mission show FLEX       # collections, dates, default formats, filters
 ```
@@ -824,7 +856,8 @@ get a new token from https://portal.maap.eo.esa.int/ini/services/auth/token/90dT
 (`maap token` shows the expiry).
 
 **Credentials not found** — `CredentialsError: Credentials file not found`: create
-`~/.maap/credentials.txt`.
+the file the error names (`~/.config/maap/credentials.txt`, or
+`~/.maap/credentials.txt` in an install from an earlier version).
 
 **403 Forbidden on download** — the account may have no download access to that
 collection (FLEX, `BiomassAuxRest`); request it from ESA.

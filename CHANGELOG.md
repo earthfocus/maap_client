@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.1
+
+### Added
+
+- Default locations follow the XDG base directories: config and credentials in
+  `~/.config/maap/`, data and catalogs in `~/.local/share/maap/`, registry and active
+  mission in `~/.local/state/maap/`, honouring `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and
+  `XDG_STATE_HOME`. An existing `~/.maap/` keeps being used unchanged; EXAMPLES.md
+  shows how to move it.
+- `MAAP_CONFIG` sets the config file (below `-c`).
+- `maap config` shows the location layout (`xdg` or `legacy (~/.maap)`) and the active
+  mission file.
+
+### Changed
+
+- `-c` or `MAAP_CONFIG` naming a file that does not exist is an error (exit 4) instead
+  of silently using the defaults.
+
+### Removed
+
+- `DEFAULT_DATA_DIR`, `DEFAULT_CATALOG_DIR`, `DEFAULT_BUILT_CATALOG_DIR`,
+  `DEFAULT_REGISTRY_DIR` and `DEFAULT_CREDENTIALS_FILE` from `maap_client.constants`,
+  replaced by the building blocks of the default locations (`LEGACY_DIR`,
+  `XDG_*_HOME_DEFAULT`, `*_DIR_NAME`, `*_FILENAME`); `maap_client.config.default_locations()`
+  gives the resolved paths.
+
 ## 0.3.0
 
 ### Added

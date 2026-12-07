@@ -46,7 +46,8 @@ pip install maap-client
 
 1. Go to https://portal.maap.eo.esa.int/ini/services/auth/token/
 2. Log in with your ESA account and request a 90-day offline token.
-3. Create `~/.maap/credentials.txt`:
+3. Create `~/.config/maap/credentials.txt` (`~/.maap/credentials.txt` if you already
+   have a `~/.maap/` folder from an earlier version):
 
 ```
 CLIENT_ID=offline-token
@@ -57,6 +58,11 @@ OFFLINE_TOKEN=<your_token>
 `maap token` shows when the token expires (`--days-left` prints only the days, for scripts).
 Run `maap config` to see the paths and the mission in use.
 
+Files follow the XDG base directories: config and credentials in `~/.config/maap/`,
+downloads and catalogs in `~/.local/share/maap/`, registry and active mission in
+`~/.local/state/maap/`. An existing `~/.maap/` folder (versions before 0.3.1) keeps
+being used as it is; see EXAMPLES.md for how to move it.
+
 ### 3. How the mission is chosen
 
 Every collection belongs to one mission, so **the collection decides**: a command
@@ -66,8 +72,8 @@ without a collection), the mission comes from, highest first:
 
 1. `--mission <name>` (before or after the sub-command)
 2. the `MAAP_MISSION` environment variable
-3. `maap mission use <name>` (saved in `~/.maap/active_mission`)
-4. `default_mission` in `~/.maap/config.toml`
+3. `maap mission use <name>` (saved in `~/.local/state/maap/active_mission`)
+4. `default_mission` in `config.toml` (`~/.config/maap/config.toml`)
 5. `EarthCARE`
 
 ```bash
