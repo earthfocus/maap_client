@@ -99,7 +99,7 @@ def default_locations() -> Locations:
             _warned_layouts.add((legacy_dir, xdg_in_use[0]))
             logger.warning(
                 f"Both {legacy_dir} and {xdg_in_use[0]} exist; using the XDG locations. "
-                f"Move or remove {legacy_dir} (see docs/CONFIG.md, Migration)."
+                f"Move or remove {legacy_dir} (see EXAMPLES.md, Default locations)."
             )
         return xdg
     if legacy_dir.exists():
