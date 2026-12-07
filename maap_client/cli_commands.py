@@ -19,9 +19,11 @@ from maap_client.cli_helpers import (
     validate_download_filter_args,
     validate_time_args,
 )
+from maap_client.config import default_locations, find_config_file
+from maap_client.constants import LEGACY_DIR
 from maap_client.exceptions import CatalogError, classify_exit_code, EXIT_NON_TRANSIENT, EXIT_TRANSIENT
 from maap_client.filters import option_flag
-from maap_client.mission_select import resolve_mission, write_active_mission
+from maap_client.mission_select import active_mission_file, resolve_mission, write_active_mission
 from maap_client.missions import MISSIONS, get_mission, mission_for_collection, parse_product
 from maap_client.paths import baseline_error
 from maap_client.registry import read_pairs_file
@@ -654,6 +656,9 @@ def cmd_config(args: argparse.Namespace) -> int:
     print(f"built_catalog_dir: {config.built_catalog_dir}")
     print(f"registry_dir:      {config.registry_dir}")
     print(f"credentials_file:  {config.credentials_file}")
+    layout = default_locations().layout
+    print(f"layout:            {layout if layout == 'xdg' else f'legacy ({LEGACY_DIR})'}")
+    print(f"active_mission:    {active_mission_file()}")
     print(f"catalog_url:       {config.catalog_url}")
     print(f"token_url:         {config.token_url}")
     print(f"mission:           {config.mission}")
@@ -662,9 +667,8 @@ def cmd_config(args: argparse.Namespace) -> int:
     print(f"mission_source:    {source}")
     print(f"default_formats:   {', '.join(config.default_formats)}")
 
-    # Show config file location
-    config_path = Path(getattr(args, "config", None) or "~/.maap/config.toml").expanduser()
-    if config_path.exists():
+    config_path = find_config_file(getattr(args, "config", None))
+    if config_path:
         print(f"\nConfig file: {config_path}")
     else:
         print("\nConfig file: not found (using defaults)")
