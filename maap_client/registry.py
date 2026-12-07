@@ -6,6 +6,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
+from maap_client.config import ensure_app_dir
 from maap_client.filters import filter_by_sensing_time
 from maap_client.paths import (
     generate_registry_path,
@@ -152,6 +153,7 @@ class Registry:
     @staticmethod
     def ensure_dir(file_path: Path) -> None:
         """Ensure parent directory exists."""
+        ensure_app_dir(file_path.parent)
         file_path.parent.mkdir(parents=True, exist_ok=True)
 
     @staticmethod
@@ -295,9 +297,9 @@ class Registry:
 
     def create_directories(self) -> None:
         """Create all registry directories."""
-        self._urls_dir.mkdir(parents=True, exist_ok=True)
-        self._downloads_dir.mkdir(parents=True, exist_ok=True)
-        self._marked_dir.mkdir(parents=True, exist_ok=True)
+        for directory in (self._urls_dir, self._downloads_dir, self._marked_dir):
+            ensure_app_dir(directory)
+            directory.mkdir(parents=True, exist_ok=True)
 
     # --- URL saving ---
 

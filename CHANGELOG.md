@@ -25,6 +25,8 @@
   replaced by the building blocks of the default locations (`LEGACY_DIR`,
   `XDG_*_HOME_DEFAULT`, `*_DIR_NAME`, `*_FILENAME`); `maap_client.config.default_locations()`
   gives the resolved paths.
+- `CatalogManager.DEFAULT_DIR` (now the `default_dir()` method, resolved when a manager is
+  created) and `mission_select.ACTIVE_MISSION_FILE` (now `active_mission_file()`).
 
 ## 0.3.0
 

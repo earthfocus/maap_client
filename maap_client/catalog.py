@@ -9,6 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Union, get_args, get_origin, get_type_hints
 
+from maap_client.config import ensure_app_dir
 from maap_client.utils import parse_datetime, to_zulu
 
 
@@ -260,6 +261,7 @@ class CatalogManager:
     def save(self, catalog: Catalog) -> Path:
         """Save catalog to disk atomically and update cache."""
         path = self.get_path(catalog.collection)
+        ensure_app_dir(path.parent)
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp_path = path.with_suffix(path.suffix + ".tmp")
         with open(tmp_path, "w") as f:
