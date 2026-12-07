@@ -48,7 +48,7 @@ def find_other_version(url: str, search_dir: Path) -> Optional[Path]:
     return None
 
 
-def _earliest_version_first(urls: list[str]) -> list[str]:
+def earliest_version_first(urls: list[str]) -> list[str]:
     """
     Reorder the URLs so that the versions of each deduplicated granule come
     earliest creation time first (unknown creation time last). Each group
@@ -236,7 +236,7 @@ class DownloadManager:
         consecutive_failures = 0
         dedup = skip_existing and not all_versions
         if dedup:
-            urls = _earliest_version_first(urls)
+            urls = earliest_version_first(urls)
         total = len(urls)
         width = len(str(total))
 

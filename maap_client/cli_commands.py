@@ -329,6 +329,7 @@ def cmd_download(args: argparse.Namespace) -> int:
                 product_dir=getattr(args, 'product_dir', False),
                 reverse=getattr(args, 'newest_first', False),
                 max_items=args.max_items,
+                all_versions=getattr(args, 'all_versions', False),
             )
 
         # Download from single URL
@@ -341,6 +342,7 @@ def cmd_download(args: argparse.Namespace) -> int:
                 verbose=getattr(args, 'verbose', 0) >= 1,
                 product_dir=getattr(args, 'product_dir', False),
                 reverse=getattr(args, 'newest_first', False),
+                all_versions=getattr(args, 'all_versions', False),
             )
 
         # Download from URL file
@@ -363,6 +365,7 @@ def cmd_download(args: argparse.Namespace) -> int:
                 product_dir=getattr(args, 'product_dir', False),
                 reverse=getattr(args, 'newest_first', False),
                 max_items=args.max_items,
+                all_versions=getattr(args, 'all_versions', False),
             )
 
         else:
@@ -419,6 +422,7 @@ def cmd_get(args: argparse.Namespace) -> int:
             format=getattr(args, 'format', None),
             product_dir=getattr(args, 'product_dir', False),
             reverse=getattr(args, 'newest_first', False),
+            all_versions=getattr(args, 'all_versions', False),
         )
 
         # Report results
@@ -472,6 +476,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
             format=getattr(args, 'format', None),
             product_dir=getattr(args, 'product_dir', False),
             reverse=getattr(args, 'newest_first', False),
+            all_versions=getattr(args, 'all_versions', False),
         )
 
         # Report results

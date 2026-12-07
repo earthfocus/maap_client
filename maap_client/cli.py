@@ -96,6 +96,13 @@ class _NotAnOption(argparse.Action):
         parser.error(f"unrecognized arguments: {option_string}")
 
 
+ALL_VERSIONS_HELP = (
+    "Download every version of a granule for products the mission deduplicates "
+    "(e.g. AUX_MET_1D, one file per meteorological analysis); "
+    "by default only the earliest-created version is kept"
+)
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build and return the argument parser."""
     parser = argparse.ArgumentParser(
@@ -380,6 +387,10 @@ Notes:
         "--newest-first", action="store_true",
         help="Download newest sensing times first",
     )
+    other_group.add_argument(
+        "--all-versions", action="store_true",
+        help=ALL_VERSIONS_HELP,
+    )
     add_mission_option(download_parser)
     download_parser.set_defaults(func=cmd_download)
 
@@ -458,6 +469,10 @@ Notes:
         "--newest-first", action="store_true",
         help="Search and download newest sensing times first",
     )
+    other_group.add_argument(
+        "--all-versions", action="store_true",
+        help=ALL_VERSIONS_HELP,
+    )
     add_mission_option(get_parser)
     get_parser.set_defaults(func=cmd_get)
 
@@ -512,6 +527,13 @@ Notes:
     sync_parser.add_argument(
         "--newest-first", action="store_true",
         help="Search and download newest sensing times first",
+    )
+    sync_parser.add_argument(
+        "--all-versions", action="store_true",
+        help=(
+            ALL_VERSIONS_HELP + ". Versions skipped by an earlier sync stay marked "
+            "as downloaded; fetch them with 'get --all-versions'"
+        ),
     )
     add_mission_option(sync_parser)
     sync_parser.set_defaults(func=cmd_sync)
