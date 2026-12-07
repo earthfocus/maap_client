@@ -2,7 +2,7 @@
 
 from maap_client.missions import EARTHCARE
 
-__version__ = "0.3.0"
+__version__ = "0.3.1"
 
 # API endpoints (defaults)
 DEFAULT_CATALOG_URL = "https://catalog.maap.eo.esa.int/catalogue"
@@ -16,12 +16,21 @@ DEFAULT_MISSION_END = EARTHCARE.end
 # Collections of the default mission (can be extended in config.toml)
 DEFAULT_COLLECTIONS = list(EARTHCARE.collections)
 
-# Default directories (under ~/.maap/ so pip installs work from any directory)
-DEFAULT_DATA_DIR = "~/.maap/data"
-DEFAULT_CATALOG_DIR = "~/.maap/catalogs"
-DEFAULT_BUILT_CATALOG_DIR = "~/.maap/built_catalogs"
-DEFAULT_REGISTRY_DIR = "~/.maap/registry"
-DEFAULT_CREDENTIALS_FILE = "~/.maap/credentials.txt"
+# Base directories: XDG (since 0.3.1) or LEGACY_DIR, the pre-0.3.1 ~/.maap kept for existing installs
+XDG_CONFIG_HOME_DEFAULT = "~/.config"
+XDG_DATA_HOME_DEFAULT = "~/.local/share"
+XDG_STATE_HOME_DEFAULT = "~/.local/state"
+LEGACY_DIR = "~/.maap"
+APP_DIR_NAME = "maap"
+
+# Names inside those base directories
+CONFIG_FILENAME = "config.toml"
+CREDENTIALS_FILENAME = "credentials.txt"
+DATA_DIR_NAME = "data"
+CATALOG_DIR_NAME = "catalogs"
+BUILT_CATALOG_DIR_NAME = "built_catalogs"
+REGISTRY_DIR_NAME = "registry"
+ACTIVE_MISSION_FILENAME = "active_mission"
 
 # Download settings
 DEFAULT_CHUNK_SIZE = 8192

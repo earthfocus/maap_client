@@ -222,18 +222,21 @@ class CatalogManager:
 
     Subclasses must override:
         FILENAME_PATTERN: Format string with {collection} placeholder.
-        DEFAULT_DIR: Default directory for catalog files.
         CATALOG_CLASS: The Catalog subclass to instantiate when loading.
+        default_dir(): Default directory for catalog files.
     """
 
     # Subclasses must override these
     FILENAME_PATTERN: str = "{collection}.json"
-    DEFAULT_DIR: Path = Path(".")
     CATALOG_CLASS: type[Catalog]
 
     def __init__(self, catalog_dir: Path | None = None):
-        self._catalog_dir = catalog_dir or self.DEFAULT_DIR
+        self._catalog_dir = catalog_dir or self.default_dir()
         self._cache: dict[str, Catalog] = {}
+
+    def default_dir(self) -> Path:
+        """Directory used when none is given (subclasses: their default location)."""
+        return Path(".")
 
     def get_path(self, collection: str) -> Path:
         """Get file path for a collection's catalog."""

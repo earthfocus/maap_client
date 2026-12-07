@@ -10,8 +10,8 @@ from pathlib import Path
 from typing import Optional
 import requests
 
+from maap_client.config import default_locations
 from maap_client.constants import (
-    DEFAULT_CREDENTIALS_FILE,
     DEFAULT_TOKEN_URL,
     TOKEN_RETRY_BACKOFF_FACTOR,
     TOKEN_RETRY_STATUSES,
@@ -41,7 +41,7 @@ def load_credentials(credentials_file: Optional[Path] = None) -> Credentials:
         OFFLINE_TOKEN=...
     """
     if credentials_file is None:
-        credentials_file = Path(DEFAULT_CREDENTIALS_FILE).expanduser()
+        credentials_file = default_locations().credentials_file
 
     if not credentials_file.exists():
         raise CredentialsError(f"Credentials file not found: {credentials_file}")

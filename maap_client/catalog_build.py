@@ -8,7 +8,8 @@ from typing import Any, Optional, cast
 import logging
 
 from maap_client.catalog import Catalog, CatalogManager
-from maap_client.constants import __version__, DEFAULT_BUILT_CATALOG_DIR
+from maap_client.config import default_locations
+from maap_client.constants import __version__
 from maap_client.exceptions import CatalogError, InvalidRequestError
 from maap_client.missions import NO_BASELINE
 from maap_client.utils import parse_datetime, to_zulu
@@ -150,8 +151,10 @@ class CatalogCollectionManager(CatalogManager):
     """Manages catalog collection building, saving, and loading."""
 
     FILENAME_PATTERN = "{collection}_collection.json"
-    DEFAULT_DIR = Path(DEFAULT_BUILT_CATALOG_DIR).expanduser()
     CATALOG_CLASS = CatalogCollection
+
+    def default_dir(self) -> Path:
+        return default_locations().built_catalogs
 
     def __init__(
         self,

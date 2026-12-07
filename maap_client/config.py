@@ -13,17 +13,111 @@ from maap_client.constants import (
     DEFAULT_MISSION_START,
     DEFAULT_MISSION_END,
     DEFAULT_COLLECTIONS,
-    DEFAULT_DATA_DIR,
-    DEFAULT_CATALOG_DIR,
-    DEFAULT_BUILT_CATALOG_DIR,
-    DEFAULT_REGISTRY_DIR,
-    DEFAULT_CREDENTIALS_FILE,
+    XDG_CONFIG_HOME_DEFAULT,
+    XDG_DATA_HOME_DEFAULT,
+    XDG_STATE_HOME_DEFAULT,
+    LEGACY_DIR,
+    APP_DIR_NAME,
+    CREDENTIALS_FILENAME,
+    DATA_DIR_NAME,
+    CATALOG_DIR_NAME,
+    BUILT_CATALOG_DIR_NAME,
+    REGISTRY_DIR_NAME,
+    ACTIVE_MISSION_FILENAME,
 )
 from maap_client.exceptions import InvalidRequestError
 from maap_client.missions import MISSIONS, get_mission
 from maap_client.utils import normalize_format
 
 logger = logging.getLogger(__name__)
+
+
+def xdg_base(var: str, default: str) -> Path:
+    """An XDG base directory: the variable if set to an absolute path (the spec ignores
+    relative ones), else the default."""
+    value = os.environ.get(var, "")
+    return Path(value) if os.path.isabs(value) else Path(default).expanduser()
+
+
+@dataclass(frozen=True)
+class Locations:
+    """Default locations of one layout: the maap config, data and state directories."""
+
+    layout: str  # "xdg" or "legacy"
+    config_dir: Path
+    data_dir: Path
+    state_dir: Path
+
+    @property
+    def credentials_file(self) -> Path:
+        return self.config_dir / CREDENTIALS_FILENAME
+
+    @property
+    def data(self) -> Path:
+        return self.data_dir / DATA_DIR_NAME
+
+    @property
+    def catalogs(self) -> Path:
+        return self.data_dir / CATALOG_DIR_NAME
+
+    @property
+    def built_catalogs(self) -> Path:
+        return self.data_dir / BUILT_CATALOG_DIR_NAME
+
+    @property
+    def registry(self) -> Path:
+        return self.state_dir / REGISTRY_DIR_NAME
+
+    @property
+    def active_mission_file(self) -> Path:
+        return self.state_dir / ACTIVE_MISSION_FILENAME
+
+
+# (legacy, xdg) directory pairs already warned about in this process
+_warned_layouts: set[tuple[Path, Path]] = set()
+
+
+def default_locations() -> Locations:
+    """
+    Default locations, resolved now (HOME and XDG_* may change between calls).
+
+    XDG when its maap data or state directory exists; else legacy when ~/.maap
+    exists (installs from before 0.3.1); else XDG. The config directory does not
+    decide: a legacy user who moves only config.toml keeps data and registry together.
+    """
+    xdg = Locations(
+        "xdg",
+        xdg_base("XDG_CONFIG_HOME", XDG_CONFIG_HOME_DEFAULT) / APP_DIR_NAME,
+        xdg_base("XDG_DATA_HOME", XDG_DATA_HOME_DEFAULT) / APP_DIR_NAME,
+        xdg_base("XDG_STATE_HOME", XDG_STATE_HOME_DEFAULT) / APP_DIR_NAME,
+    )
+    legacy_dir = Path(LEGACY_DIR).expanduser()
+    xdg_in_use = [d for d in (xdg.data_dir, xdg.state_dir) if d.exists()]
+    if xdg_in_use:
+        if legacy_dir.exists() and (legacy_dir, xdg_in_use[0]) not in _warned_layouts:
+            _warned_layouts.add((legacy_dir, xdg_in_use[0]))
+            logger.warning(
+                f"Both {legacy_dir} and {xdg_in_use[0]} exist; using the XDG locations. "
+                f"Move or remove {legacy_dir} (see docs/CONFIG.md, Migration)."
+            )
+        return xdg
+    if legacy_dir.exists():
+        return Locations("legacy", legacy_dir, legacy_dir, legacy_dir)
+    return xdg
+
+
+def ensure_app_dir(path: Path) -> None:
+    """Create the maap directory holding ``path`` with mode 0700 (XDG spec) if missing.
+
+    Only the current layout's maap config/data/state directories are created here;
+    a path outside them is left to the caller's own mkdir.
+    """
+    loc = default_locations()
+    for base in (loc.config_dir, loc.data_dir, loc.state_dir):
+        if path.is_relative_to(base) and not base.exists():
+            base.parent.mkdir(parents=True, exist_ok=True)
+            base.mkdir(mode=0o700, exist_ok=True)
+            return
 
 # Keys of a legacy [mission] section read as overrides of the named mission.
 LEGACY_MISSION_KEYS = ("start", "end", "collections", "collections_extend")
@@ -61,15 +155,13 @@ class MaapConfig:
     """Central configuration for MAAP client."""
 
     # Directories
-    data_dir: Path = field(default_factory=lambda: Path(DEFAULT_DATA_DIR).expanduser())
-    catalog_dir: Path = field(default_factory=lambda: Path(DEFAULT_CATALOG_DIR).expanduser())
-    built_catalog_dir: Path = field(default_factory=lambda: Path(DEFAULT_BUILT_CATALOG_DIR).expanduser())
-    registry_dir: Path = field(default_factory=lambda: Path(DEFAULT_REGISTRY_DIR).expanduser())
+    data_dir: Path = field(default_factory=lambda: default_locations().data)
+    catalog_dir: Path = field(default_factory=lambda: default_locations().catalogs)
+    built_catalog_dir: Path = field(default_factory=lambda: default_locations().built_catalogs)
+    registry_dir: Path = field(default_factory=lambda: default_locations().registry)
 
     # Credentials
-    credentials_file: Path = field(
-        default_factory=lambda: Path(DEFAULT_CREDENTIALS_FILE).expanduser()
-    )
+    credentials_file: Path = field(default_factory=lambda: default_locations().credentials_file)
 
     # API endpoints
     catalog_url: str = DEFAULT_CATALOG_URL

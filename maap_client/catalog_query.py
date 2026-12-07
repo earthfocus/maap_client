@@ -9,8 +9,8 @@ from typing import Any, Optional
 import requests
 
 from maap_client.catalog import Catalog, CatalogManager
+from maap_client.config import default_locations
 from maap_client.constants import (
-    DEFAULT_CATALOG_DIR,
     DEFAULT_CATALOG_URL,
     DEFAULT_COLLECTIONS,
     DEFAULT_TIMEOUT,
@@ -56,8 +56,10 @@ class CatalogQueryablesManager(CatalogManager):
     """Manages catalog queryables download and parsing."""
 
     FILENAME_PATTERN = "{collection}_queryables.json"
-    DEFAULT_DIR = Path(DEFAULT_CATALOG_DIR).expanduser()
     CATALOG_CLASS = CatalogQueryables
+
+    def default_dir(self) -> Path:
+        return default_locations().catalogs
 
     def __init__(
         self,

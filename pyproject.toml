@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maap-client"
-version = "0.3.0"
+version = "0.3.1"
 description = "Python client for ESA MAAP satellite data access (EarthCARE, Aeolus, Biomass, FLEX, CryoSat)"
 readme = "README.md"
 requires-python = ">=3.10"
