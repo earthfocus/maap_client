@@ -98,7 +98,7 @@ class _NotAnOption(argparse.Action):
 
 ALL_VERSIONS_HELP = (
     "Download every version of a granule for products the mission deduplicates "
-    "(e.g. AUX_MET_1D, one file per meteorological analysis); "
+    "(e.g. AUX_MET_1D, one file per meteorological reanalysis); "
     "by default only the earliest-created version is kept"
 )
 

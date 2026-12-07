@@ -344,7 +344,7 @@ maap search EarthCAREXMETL1DProducts10_MAAP AUX_MET_1D --date 2024-09-03 --regis
 maap download EarthCAREXMETL1DProducts10_MAAP AUX_MET_1D --registry --orbit 01524E
 ```
 
-- X-MET (`AUX_MET_1D`) has several files per frame, one per meteorological analysis (same
+- X-MET (`AUX_MET_1D`) has several files per frame, one per meteorological reanalysis (same
   sensing time and frame, different creation time). `get`, `download` and `sync` keep only
   the earliest-created one, also with `--out-dir`; a version already on disk is kept.
   `--all-versions` downloads all of them (e.g. to reprocess with the one PDGS used). A

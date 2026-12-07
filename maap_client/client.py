@@ -12,7 +12,7 @@ from maap_client.auth import load_credentials, TokenManager
 from maap_client.catalog_build import BaselineInfo, CatalogCollection, CatalogCollectionManager
 from maap_client.catalog_query import CatalogQueryablesManager
 from maap_client.config import MaapConfig
-from maap_client.download import DownloadManager, earliest_version_first, find_other_version
+from maap_client.download import DownloadManager, _sort_versions, find_other_version
 from maap_client.exceptions import (
     AuthenticationError,
     BatchDownloadAborted,
@@ -812,7 +812,7 @@ class MaapClient:
         dedup = skip_existing and not all_versions
         if out_dir:
             if dedup:
-                urls = earliest_version_first(urls)
+                urls = _sort_versions(urls)
             total = len(urls)
             for i, url in enumerate(urls, 1):
                 filename = os.path.basename(urlparse(url).path)
