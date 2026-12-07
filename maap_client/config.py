@@ -18,6 +18,7 @@ from maap_client.constants import (
     XDG_STATE_HOME_DEFAULT,
     LEGACY_DIR,
     APP_DIR_NAME,
+    CONFIG_FILENAME,
     CREDENTIALS_FILENAME,
     DATA_DIR_NAME,
     CATALOG_DIR_NAME,
@@ -104,6 +105,27 @@ def default_locations() -> Locations:
     if legacy_dir.exists():
         return Locations("legacy", legacy_dir, legacy_dir, legacy_dir)
     return xdg
+
+
+def find_config_file(explicit: Optional[Path] = None) -> Optional[Path]:
+    """
+    The config file to read: ``explicit`` (-c), else MAAP_CONFIG, else the XDG one,
+    else the legacy ~/.maap one, else None. An explicit or MAAP_CONFIG path that does
+    not exist is an error rather than a silent fallback to defaults.
+    """
+    for path, origin in ((explicit, "-c"), (os.environ.get("MAAP_CONFIG"), "MAAP_CONFIG")):
+        if path:
+            path = Path(path).expanduser()
+            if not path.is_file():
+                raise InvalidRequestError(f"Config file not found: {path} (from {origin})")
+            return path
+    for base in (
+        xdg_base("XDG_CONFIG_HOME", XDG_CONFIG_HOME_DEFAULT) / APP_DIR_NAME,
+        Path(LEGACY_DIR).expanduser(),
+    ):
+        if (base / CONFIG_FILENAME).is_file():
+            return base / CONFIG_FILENAME
+    return None
 
 
 def ensure_app_dir(path: Path) -> None:
@@ -259,9 +281,9 @@ class MaapConfig:
         return config
 
     @classmethod
-    def from_file(cls, config_path: Path, mission: Optional[str] = None) -> "MaapConfig":
+    def from_file(cls, config_path: Optional[Path], mission: Optional[str] = None) -> "MaapConfig":
         """
-        Load configuration from TOML file.
+        Load configuration from TOML file (None or a missing file: defaults only).
 
         The mission settings come from the profile of ``mission`` (or the
         configured default mission, else EarthCARE) with its overrides applied.
@@ -274,7 +296,7 @@ class MaapConfig:
         config = cls()
 
         data = {}
-        if config_path.exists():
+        if config_path is not None and config_path.exists():
             with open(config_path, "rb") as f:
                 data = tomllib.load(f)
 
@@ -335,17 +357,14 @@ class MaapConfig:
         """
         Load configuration with priority:
         1. Environment variables
-        2. Config file (if provided or default exists)
+        2. Config file (``config_path``, MAAP_CONFIG, XDG or legacy; see find_config_file)
         3. Defaults
 
         Mission settings come from the profile of ``mission`` (or the
         configured default mission, else EarthCARE) and its config overrides;
         MAAP_MISSION_START/END apply on top.
         """
-        if config_path is None:
-            config_path = Path("~/.maap/config.toml").expanduser()
-
-        config = cls.from_file(config_path, mission)
+        config = cls.from_file(find_config_file(config_path), mission)
 
         # Override with environment variables
         env_config = cls.from_env()
