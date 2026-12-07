@@ -388,11 +388,13 @@ class MaapConfig:
         return config
 
     def ensure_directories(self) -> None:
-        """Create required directories if they don't exist."""
-        self.data_dir.mkdir(parents=True, exist_ok=True)
-        self.catalog_dir.mkdir(parents=True, exist_ok=True)
-        self.built_catalog_dir.mkdir(parents=True, exist_ok=True)
-        self.registry_dir.mkdir(parents=True, exist_ok=True)
-
-        # Ensure credentials directory exists
-        self.credentials_file.parent.mkdir(parents=True, exist_ok=True)
+        """Create required directories if they don't exist (maap's own base dirs with mode 0700)."""
+        for directory in (
+            self.data_dir,
+            self.catalog_dir,
+            self.built_catalog_dir,
+            self.registry_dir,
+            self.credentials_file.parent,
+        ):
+            ensure_app_dir(directory)
+            directory.mkdir(parents=True, exist_ok=True)

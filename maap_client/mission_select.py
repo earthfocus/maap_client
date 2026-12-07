@@ -4,18 +4,19 @@ import os
 from pathlib import Path
 from typing import Optional, Sequence
 
-from maap_client.config import MaapConfig
+from maap_client.config import MaapConfig, default_locations, ensure_app_dir
 from maap_client.constants import DEFAULT_MISSION
 from maap_client.exceptions import InvalidRequestError
 from maap_client.missions import Mission, get_mission, mission_for_collection, mission_for_filename
 
-# Persisted by 'maap mission use'; expanded at call time so tests can redirect it.
-ACTIVE_MISSION_FILE = Path("~/.maap/active_mission")
+def active_mission_file() -> Path:
+    """File persisted by 'maap mission use' (in the state directory of the current layout)."""
+    return default_locations().active_mission_file
 
 
 def read_active_mission() -> Optional[str]:
     """Mission name persisted by 'maap mission use', or None when unset."""
-    path = ACTIVE_MISSION_FILE.expanduser()
+    path = active_mission_file()
     if not path.exists():
         return None
     return path.read_text().strip() or None
@@ -24,7 +25,8 @@ def read_active_mission() -> Optional[str]:
 def write_active_mission(name: str) -> None:
     """Persist the active mission (canonical name); ValueError for an unknown name."""
     canonical = get_mission(name).name
-    path = ACTIVE_MISSION_FILE.expanduser()
+    path = active_mission_file()
+    ensure_app_dir(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(canonical + "\n")
 
@@ -89,7 +91,7 @@ def resolve_mission(
     if env_mission := os.environ.get("MAAP_MISSION"):
         return _named_mission(env_mission, "MAAP_MISSION"), "MAAP_MISSION"
     if active := read_active_mission():
-        return _named_mission(active, str(ACTIVE_MISSION_FILE.expanduser())), "active"
+        return _named_mission(active, str(active_mission_file())), "active"
     if config.default_mission:
         return get_mission(config.default_mission), "config"
     return get_mission(DEFAULT_MISSION), "default"
