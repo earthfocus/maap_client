@@ -12,11 +12,20 @@
 - `MAAP_CONFIG` sets the config file (below `-c`).
 - `maap config` shows the location layout (`xdg` or `legacy (~/.maap)`) and the active
   mission file.
+- `--all-versions` on `get`, `download` and `sync` downloads every version of a
+  deduplicated granule (EarthCARE `AUX_MET_1D`, one file per meteorological reanalysis).
 
 ### Changed
 
 - `-c` or `MAAP_CONFIG` naming a file that does not exist is an error (exit 4) instead
   of silently using the defaults.
+- Deduplicated granules keep the earliest-created version when several arrive in the
+  same run (before: whichever the catalogue returned first); a version already on disk
+  is still kept.
+- `--out-dir` downloads are deduplicated like the structured layout (before: never), and
+  the EarthCARE dedup pattern includes product type and baseline.
+- The download summary no longer counts skipped files as downloaded
+  (`Downloaded N files, skipped M already on disk`); `sync` fills `urls_skipped`.
 
 ### Removed
 
