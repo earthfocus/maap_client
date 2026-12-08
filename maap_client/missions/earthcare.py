@@ -52,7 +52,7 @@ COLLECTIONS = (
 # below it is keyed entirely by the filename (see EARTHCARE.data_url).
 DATA_URL = "https://catalog.maap.eo.esa.int/data/earthcare-pdgs-01/EarthCARE"
 
-# Products that are deduplicated by (sensing_time, orbit_frame) at download time
+# Products that are deduplicated by (product type, baseline, sensing_time, orbit_frame) at download time
 # (see EARTHCARE.dedup_pattern). AUX_MET_1D has multiple versions per granule
 # (different creation_time) in the STAC API.
 DEDUP_PRODUCTS = frozenset({"AUX_MET_1D"})
@@ -199,16 +199,19 @@ class _EarthCARE(Mission):
 
     def dedup_pattern(self, filename: str) -> Optional[str]:
         """
-        Glob of the other versions of a DEDUP_PRODUCTS granule: same sensing
-        time and orbit_frame, any creation time and any extension (so h5 and
-        hdr stay on the same version).
+        Glob of the other versions of a DEDUP_PRODUCTS granule: same product
+        type, baseline, sensing time and orbit_frame, any agency, creation time
+        and extension (so h5 and hdr stay on the same version). Product type
+        and baseline matter in a shared --out-dir, where other products of the
+        same frame sit next to it.
         """
         info = self.parse(filename)
         if info.product_type not in DEDUP_PRODUCTS or info.sensing_time is None:
             return None
         sensing_str = info.sensing_time.strftime("%Y%m%dT%H%M%SZ")
+        prefix = f"ECA_??{info.baseline or '??'}_{info.product_type}_{sensing_str}_*"
         orbit_frame = info.orbit_frame
-        return f"*_{sensing_str}_*_{orbit_frame}.*" if orbit_frame else f"*_{sensing_str}_*.*"
+        return f"{prefix}_{orbit_frame}.*" if orbit_frame else f"{prefix}.*"
 
 
 EARTHCARE = _EarthCARE()

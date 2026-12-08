@@ -12,7 +12,7 @@ from maap_client.auth import load_credentials, TokenManager
 from maap_client.catalog_build import BaselineInfo, CatalogCollection, CatalogCollectionManager
 from maap_client.catalog_query import CatalogQueryablesManager
 from maap_client.config import MaapConfig
-from maap_client.download import DownloadManager
+from maap_client.download import DownloadManager, _sort_versions, find_other_version
 from maap_client.exceptions import (
     AuthenticationError,
     BatchDownloadAborted,
@@ -728,6 +728,7 @@ class MaapClient:
         product_dir: bool = False,
         reverse: bool = False,
         max_items: Optional[int] = None,
+        all_versions: bool = False,
     ) -> DownloadResult:
         """
         Download files from URLs.
@@ -746,6 +747,8 @@ class MaapClient:
             product_dir: If True, place each file inside a folder named after its product
             max_items: Download at most this many files, in order, skipping
                 (and not counting) the files already on disk when skip_existing
+            all_versions: Download every version of a deduplicated granule
+                instead of keeping only the earliest-created one
 
         Raises:
             InvalidRequestError: On individual files that need product_dir (e.g.
@@ -805,8 +808,11 @@ class MaapClient:
             out_dir.mkdir(parents=True, exist_ok=True)
         downloader = self._get_downloader(product_dir=product_dir)
 
-        # Download to flat directory (--out-dir)
+        # Download to flat directory (--out-dir), deduplicated like batch_download
+        dedup = skip_existing and not all_versions
         if out_dir:
+            if dedup:
+                urls = _sort_versions(urls)
             total = len(urls)
             for i, url in enumerate(urls, 1):
                 filename = os.path.basename(urlparse(url).path)
@@ -814,6 +820,11 @@ class MaapClient:
                 progress = f"[{i:>{len(str(total))}}/{total}]"
                 if skip_existing and output_path.exists():
                     logger.info(f"{progress} Already exists: {filename}")
+                    result.skipped.append(url)
+                    continue
+                other = find_other_version(url, out_dir) if dedup else None
+                if other:
+                    logger.info(f"{progress} Duplicate exists: {other.stem}")
                     result.skipped.append(url)
                     continue
                 try:
@@ -843,6 +854,8 @@ class MaapClient:
                     skip_existing=skip_existing,
                     on_download=tracker.mark_downloaded if tracker else None,
                     verbose=verbose,
+                    all_versions=all_versions,
+                    on_skip=lambda url, path: result.skipped.append(url),
                 )
                 result.downloaded.update(downloaded)
                 result.errors.extend(_failed(group_urls, downloaded))
@@ -854,7 +867,10 @@ class MaapClient:
                 result.errors.append(f"{product}/{baseline}: {e}")
 
         result.elapsed_seconds = time.time() - start_time
-        logger.info(f"Downloaded {len(result.downloaded)} files")
+        # Structured downloads map skipped URLs too (see batch_download)
+        skipped = set(result.skipped)
+        new = sum(1 for url in result.downloaded if url not in skipped)
+        logger.info(f"Downloaded {new} files, skipped {len(skipped)} already on disk")
         return result
 
     def download_from_registry(
@@ -873,6 +889,7 @@ class MaapClient:
         orbit: Optional[str] = None,
         filters: Optional[dict[str, FilterValues]] = None,
         max_items: Optional[int] = None,
+        all_versions: bool = False,
     ) -> DownloadResult:
         """
         Download files from registry.
@@ -894,6 +911,8 @@ class MaapClient:
             filters: Mission filters (option -> values) matched against the
                   product names of the registry URLs
             max_items: Download at most this many files (see download)
+            all_versions: Download every version of a deduplicated granule
+                instead of keeping only the earliest-created one
 
         Raises:
             InvalidRequestError: If start > end, datetimes not timezone-aware, or
@@ -929,6 +948,7 @@ class MaapClient:
             product_dir=product_dir,
             reverse=reverse,
             max_items=max_items,
+            all_versions=all_versions,
         )
 
     def get(
@@ -947,6 +967,7 @@ class MaapClient:
         product_dir: bool = False,
         reverse: bool = False,
         filters: Optional[dict[str, FilterValues]] = None,
+        all_versions: bool = False,
     ) -> DownloadResult:
         """
         Search + download in one step.
@@ -966,6 +987,8 @@ class MaapClient:
             verbose: Print progress messages
             format: 'zip', 'all' or a file extension (default: the mission's format priority list)
             filters: Mission filters, option -> values (see search())
+            all_versions: Download every version of a deduplicated granule
+                instead of keeping only the earliest-created one
 
         Raises:
             InvalidRequestError: If orbit is used with start/end, or start > end,
@@ -1005,6 +1028,7 @@ class MaapClient:
             dry_run=dry_run,
             verbose=verbose,
             product_dir=product_dir,
+            all_versions=all_versions,
         )
         result.failed_days = search_result.failed_days
         return result
@@ -1023,6 +1047,7 @@ class MaapClient:
         reverse: bool = False,
         max_consecutive_failures: Optional[int] = None,
         filters: Optional[dict[str, FilterValues]] = None,
+        all_versions: bool = False,
     ) -> SyncResult:
         """
         Incremental sync: search + download + state tracking.
@@ -1047,6 +1072,9 @@ class MaapClient:
             max_consecutive_failures: Forwarded to batch_download; abort a baseline's batch after this many consecutive failures (None = never).
             filters: Mission filters, option -> values (see search()); state is
                    per-URL, so filtered syncs are safe
+            all_versions: Download every version of a deduplicated granule
+                instead of keeping only the earliest-created one; versions an
+                earlier sync skipped stay marked as downloaded in the registry
 
         Raises:
             InvalidRequestError: If start > end or datetimes not timezone-aware,
@@ -1148,6 +1176,7 @@ class MaapClient:
                 # Download with state tracking
                 self._config.ensure_directories()
                 downloader = self._get_downloader(product_dir=product_dir)
+                skipped: list[str] = []
                 downloaded = downloader.batch_download(
                     urls=to_download,
                     collection=collection,
@@ -1157,11 +1186,18 @@ class MaapClient:
                     on_download=tracker.mark_downloaded,
                     verbose=verbose,
                     max_consecutive_failures=max_consecutive_failures,
+                    all_versions=all_versions,
+                    on_skip=lambda url, path: skipped.append(url),
                 )
-                result.urls_downloaded += len(downloaded)
+                new = len(downloaded) - len(set(skipped))
+                result.urls_downloaded += new
+                result.urls_skipped += len(set(skipped))
                 result.errors.extend(_failed(to_download, downloaded))
 
-                logger.info(f"Downloaded {len(downloaded)} files for {bl.upper()}")
+                logger.info(
+                    f"Downloaded {new} files for {bl.upper()}, "
+                    f"skipped {len(set(skipped))} already on disk"
+                )
             except (
                 AuthenticationError,
                 CredentialsError,

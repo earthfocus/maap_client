@@ -1,5 +1,6 @@
 """Authenticated file downloads from MAAP."""
 
+from datetime import datetime
 from pathlib import Path
 from typing import Callable, Optional
 from urllib.parse import urlparse
@@ -22,6 +23,55 @@ logger = logging.getLogger(__name__)
 
 # Type for progress callback: (bytes_downloaded, total_bytes)
 ProgressCallback = Callable[[int, int], None]
+
+
+def _url_filename(url: str) -> str:
+    return os.path.basename(urlparse(url).path)
+
+
+def find_other_version(url: str, search_dir: Path) -> Optional[Path]:
+    """
+    A file under search_dir (recursive) holding another version of the URL's
+    granule, per its mission's dedup_pattern; None when the product is not
+    deduplicated or no other version is there. Same-stem files (other
+    extensions of this very version) and .part files do not count.
+    """
+    mission = mission_for_filename(url)
+    filename = _url_filename(url)
+    pattern = mission.dedup_pattern(filename) if mission else None
+    if not pattern:
+        return None
+    our_stem = Path(filename).stem
+    for f in search_dir.rglob(pattern):
+        if f.stem != our_stem and f.suffix != ".part":
+            return f
+    return None
+
+
+def _sort_versions(urls: list[str]) -> list[str]:
+    """
+    Reorder the URLs so that the versions of each deduplicated granule come
+    earliest creation time first (unknown creation time last). Each group
+    keeps the list positions it had; other URLs do not move. Dedup keeps the
+    first version that reaches disk, so this makes the kept one the earliest.
+    """
+    groups: dict[str, list[int]] = {}
+    for i, url in enumerate(urls):
+        mission = mission_for_filename(url)
+        pattern = mission.dedup_pattern(_url_filename(url)) if mission else None
+        if pattern:
+            groups.setdefault(pattern, []).append(i)
+
+    def creation_key(url: str) -> tuple[bool, datetime]:
+        created = mission_for_filename(url).parse(url).creation_time
+        return (created is None, created or datetime.min)
+
+    ordered = list(urls)
+    for positions in groups.values():
+        versions = sorted((urls[i] for i in positions), key=creation_key)
+        for i, url in zip(positions, versions):
+            ordered[i] = url
+    return ordered
 
 
 class DownloadManager:
@@ -156,6 +206,8 @@ class DownloadManager:
         on_download: Optional[Callable[[str, Path], None]] = None,
         verbose: bool = False,
         max_consecutive_failures: Optional[int] = None,
+        all_versions: bool = False,
+        on_skip: Optional[Callable[[str, Path], None]] = None,
     ) -> dict[str, Path]:
         """
         Download multiple files.
@@ -170,12 +222,21 @@ class DownloadManager:
                          with (url, local_path). Used for incremental state updates.
             verbose: Print progress messages
             max_consecutive_failures: Abort with BatchDownloadAborted after this many consecutive DownloadErrors (None = never abort, current behavior).
+            all_versions: Download every version of a deduplicated granule
+                          instead of keeping only the earliest-created one.
+            on_skip: Optional callback called with (url, local_path) for each URL
+                     skipped because its file, or another version of its
+                     granule, is already on disk.
 
         Returns:
-            Dictionary mapping URL to local path (only successful downloads)
+            Dictionary mapping URL to local path (successful downloads and
+            skipped URLs, the latter mapped to the file found on disk)
         """
         results = {}
         consecutive_failures = 0
+        dedup = skip_existing and not all_versions
+        if dedup:
+            urls = _sort_versions(urls)
         total = len(urls)
         width = len(str(total))
 
@@ -219,26 +280,23 @@ class DownloadManager:
                 # Still call callback for existing files (state tracking)
                 if on_download:
                     on_download(url, output_path)
+                if on_skip:
+                    on_skip(url, output_path)
                 continue
 
             # Skip if a different version of this granule already exists
-            # (the URL's mission gives the glob of its other versions).
-            mission = mission_for_filename(url) if skip_existing else None
-            pattern = mission.dedup_pattern(filename) if mission else None
-            if pattern:
+            if dedup:
                 date_dir = output_path.parent.parent if self._product_dir else output_path.parent
-                our_stem = Path(filename).stem
-                other_version = [
-                    f for f in date_dir.rglob(pattern)
-                    if f.stem != our_stem and f.suffix != ".part"
-                ]
-                if other_version:
-                    logger.info(f"  Skipping - duplicate granule exists: {other_version[0].stem}")
+                other = find_other_version(url, date_dir)
+                if other:
+                    logger.info(f"  Skipping - duplicate granule exists: {other.stem}")
                     if verbose:
-                        logger.info(f"[{i:>{width}}/{total}] Duplicate exists: {other_version[0].stem}")
-                    results[url] = other_version[0]
+                        logger.info(f"[{i:>{width}}/{total}] Duplicate exists: {other.stem}")
+                    results[url] = other
                     if on_download:
-                        on_download(url, other_version[0])
+                        on_download(url, other)
+                    if on_skip:
+                        on_skip(url, other)
                     continue
 
             if verbose:

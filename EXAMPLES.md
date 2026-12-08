@@ -376,6 +376,16 @@ maap search EarthCAREXMETL1DProducts10_MAAP AUX_MET_1D --date 2024-09-03 --regis
 maap download EarthCAREXMETL1DProducts10_MAAP AUX_MET_1D --registry --orbit 01524E
 ```
 
+- X-MET (`AUX_MET_1D`) has several files per frame, one per meteorological reanalysis (same
+  sensing time and frame, different creation time). `get`, `download` and `sync` keep only
+  the earliest-created one, also with `--out-dir`; a version already on disk is kept.
+  `--all-versions` downloads all of them (e.g. to reprocess with the one PDGS used). A
+  `sync` does not fetch versions an earlier `sync` skipped; use `get --all-versions`:
+
+```bash
+maap get EarthCAREL0L1Products_MAAP AUX_MET_1D BC --start 2026-06-18T22:19:00Z --end 2026-06-18T22:19:59Z --all-versions
+```
+
 ```bash
 maap get EarthCAREL1Validated_MAAP ATL_NOM_1B --orbit 01525E          # one orbit and frame
 maap sync EarthCAREL2Validated_MAAP CPR_CLD_2A --days-back 3 --frame C,D
