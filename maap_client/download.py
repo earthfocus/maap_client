@@ -31,10 +31,12 @@ def _url_filename(url: str) -> str:
 
 def find_other_version(url: str, search_dir: Path) -> Optional[Path]:
     """
-    A file under search_dir (recursive) holding another version of the URL's
-    granule, per its mission's dedup_pattern; None when the product is not
-    deduplicated or no other version is there. Same-stem files (other
-    extensions of this very version) and .part files do not count.
+    A file in search_dir, or in a product folder directly under it, holding
+    another version of the URL's granule, per its mission's dedup_pattern;
+    None when the product is not deduplicated or no other version is there.
+    Same-stem files (other extensions of this very version) and .part files
+    do not count. Deeper trees are not searched: a user's --out-dir may hold
+    unrelated copies of the granule.
     """
     mission = mission_for_filename(url)
     filename = _url_filename(url)
@@ -42,9 +44,10 @@ def find_other_version(url: str, search_dir: Path) -> Optional[Path]:
     if not pattern:
         return None
     our_stem = Path(filename).stem
-    for f in search_dir.rglob(pattern):
-        if f.stem != our_stem and f.suffix != ".part":
-            return f
+    for glob in (pattern, f"*/{pattern}"):
+        for f in search_dir.glob(glob):
+            if f.stem != our_stem and f.suffix != ".part":
+                return f
     return None
 
 
