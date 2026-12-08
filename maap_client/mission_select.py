@@ -9,6 +9,7 @@ from maap_client.constants import DEFAULT_MISSION
 from maap_client.exceptions import InvalidRequestError
 from maap_client.missions import Mission, get_mission, mission_for_collection, mission_for_filename
 
+
 def active_mission_file() -> Path:
     """File persisted by 'maap mission use' (in the state directory of the current layout)."""
     return default_locations().active_mission_file
