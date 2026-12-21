@@ -1,161 +1,22 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
   "description": "Queryable names for the STAC API Item Search filter.",
   "type": "object",
   "title": "Queryables for EarthCAREL0L1Products_MAAP collection",
   "$id": "https://catalog.maap.eo.esa.int/catalogue/collections/EarthCAREL0L1Products_MAAP/queryables",
   "collection": "EarthCAREL0L1Products_MAAP",
   "properties": {
-    "acquisitionType": {
-      "description": "Used to distinguish at a high level the appropriateness of the acquisition for \"general\" use, whether the product is a nominal acquisition, special calibration product or other",
-      "title": "Acquisition type",
-      "type": "string",
-      "enum": [
-        "CALIBRATION",
-        "NOMINAL",
-        "OTHER"
-      ]
-    },
-    "missionPhase": {
-      "description": "Mission phase, each one has a specific objective for the mission. Values are mission-specific.",
-      "title": "Mission phase",
-      "type": "string",
-      "enum": [
-        "Routine"
-      ]
-    },
-    "processingDate": {
-      "format": "date-time",
-      "description": "A date interval requesting entries processed within a given time interval",
-      "title": "Processing date",
-      "type": "string"
-    },
-    "instrument": {
-      "description": "The instrument (e.g. MERIS, AATSR, ASAR, HRVIR. SAR)",
-      "title": "Instrument",
-      "type": "string",
-      "enum": [
-        "ATLID",
-        "AUX",
-        "BBR",
-        "CPR",
-        "MSI",
-        "TLM"
-      ]
-    },
-    "creationDate": {
-      "format": "date-time",
-      "description": "The date when the metadata item was ingested for the first time (i.e. inserted) in the catalogue",
-      "title": "Creation date",
-      "type": "string"
-    },
-    "platform": {
-      "description": "The platform short name",
-      "title": "Platform",
-      "type": "string",
-      "enum": [
-        "EarthCARE"
-      ]
-    },
-    "orbitNumber": {
-      "description": "The acquisition orbit number",
-      "title": "Orbit number",
-      "type": "integer"
-    },
-    "processingCenter": {
+    "processing:facility": {
       "description": "The processing center (e.g. PDHS-E, PDHS-K, DPA, F-ACRI)",
       "title": "Processing center",
       "type": "string",
       "enum": [
+        "DAM",
         "JAXAxxxxxx",
         "PDGS-CPF"
       ]
     },
-    "uid": {
-      "description": "Item identifier",
-      "title": "Item ID",
-      "type": "string"
-    },
-    "modificationDate": {
-      "format": "date-time",
-      "description": "The date when the metadata item was last modified (i.e. updated) in the catalogue",
-      "title": "Modification date",
-      "type": "string"
-    },
-    "productVersion": {
-      "description": "The version of the product",
-      "title": "Product version",
-      "type": "string",
-      "enum": [
-        "aa",
-        "ac",
-        "ae",
-        "ba",
-        "bc",
-        "ca",
-        "cb",
-        "cd",
-        "da"
-      ]
-    },
-    "processingLevel": {
-      "description": "The processing level applied to the entry",
-      "title": "Processing level",
-      "type": "string",
-      "enum": [
-        "L0",
-        "L1B",
-        "L1C"
-      ]
-    },
-    "sensorType": {
-      "description": "The sensor type",
-      "title": "Sensor type",
-      "type": "string",
-      "enum": [
-        "OPTICAL"
-      ]
-    },
-    "productionStatus": {
-      "description": "The status of the entry",
-      "title": "Production status",
-      "type": "string",
-      "enum": [
-        "ARCHIVED"
-      ]
-    },
-    "processorName": {
-      "description": "The processor software name",
-      "title": "Processor name",
-      "type": "string",
-      "enum": [
-        "A-L0_CONS",
-        "A-L0_EXTR",
-        "A-L1",
-        "B-L0_CONS",
-        "B-L0_EXTR",
-        "B-L1",
-        "JAXA CPR L1 Processor",
-        "M-L0_CONS",
-        "M-L0_EXTR",
-        "M-L1"
-      ]
-    },
-    "track": {
-      "description": "The orbit track",
-      "title": "Track",
-      "type": "string"
-    },
-    "sensorMode": {
-      "description": "The sensor mode",
-      "title": "Sensor mode",
-      "type": "string",
-      "enum": [
-        "AUX",
-        "DEFAULT"
-      ]
-    },
-    "productType": {
+    "product:type": {
       "description": "A string identifying the entry type",
       "title": "Product type",
       "type": "string",
@@ -184,7 +45,33 @@
         "TLM_NOM_0_"
       ]
     },
-    "orbitDirection": {
+    "platform": {
+      "description": "The platform short name",
+      "title": "Platform",
+      "type": "string",
+      "enum": [
+        "EarthCARE"
+      ]
+    },
+    "datetime": {
+      "description": "Temporal interval to search",
+      "title": "Datetime",
+      "type": "string"
+    },
+    "instruments": {
+      "description": "The instrument (e.g. MERIS, AATSR, ASAR, HRVIR. SAR)",
+      "title": "Instrument",
+      "type": "string",
+      "enum": [
+        "ATLID",
+        "AUX",
+        "BBR",
+        "CPR",
+        "MSI",
+        "TLM"
+      ]
+    },
+    "sat:orbit_state": {
       "description": "The acquisition orbit direction",
       "title": "Orbit direction",
       "type": "string",
@@ -193,10 +80,186 @@
         "DESCENDING"
       ]
     },
-    "doi": {
+    "sensorType": {
+      "description": "The sensor type",
+      "title": "Sensor type",
+      "type": "string",
+      "enum": [
+        "OPTICAL"
+      ]
+    },
+    "product:status": {
+      "description": "The status of the entry",
+      "title": "Production status",
+      "type": "string",
+      "enum": [
+        "archived"
+      ]
+    },
+    "id": {
+      "description": "Item identifier",
+      "title": "Item ID",
+      "type": "string"
+    },
+    "processing:software": {
+      "description": "The processor software name",
+      "title": "Processor name",
+      "type": "string",
+      "enum": [
+        "A-L0_CONS",
+        "A-L0_EXTR",
+        "A-L1",
+        "A-L1V",
+        "B-L0_CONS",
+        "B-L0_EXTR",
+        "B-L1",
+        "JAXA CPR L1 Processor",
+        "M-L0_CONS",
+        "M-L0_EXTR",
+        "M-L1"
+      ]
+    },
+    "track": {
+      "description": "The orbit track",
+      "title": "Track",
+      "type": "string"
+    },
+    "processing:level": {
+      "description": "The processing level applied to the entry",
+      "title": "Processing level",
+      "type": "string",
+      "enum": [
+        "L0",
+        "L1B",
+        "L1C"
+      ]
+    },
+    "sci:doi": {
       "description": "Digital Object Identifier identifying the product (see http://www.doi.org)",
       "title": "Doi",
+      "type": "string",
+      "enum": [
+        "10.57746/EO.01jdvcydwjf63vpdbjp0vz6v64",
+        "10.57780/eca-0c20ec3",
+        "10.57780/eca-2721677",
+        "10.57780/eca-2a8d9f8",
+        "10.57780/eca-47d7dd6",
+        "10.57780/eca-4fcebee",
+        "10.57780/eca-594efe6",
+        "10.57780/eca-6405b0a",
+        "10.57780/eca-7501a37",
+        "10.57780/eca-7a0fa3d",
+        "10.57780/eca-86ce9b0",
+        "10.57780/eca-8c9efaa",
+        "10.57780/eca-91a8dad",
+        "10.57780/eca-94d7d96",
+        "10.57780/eca-98d4cf5",
+        "10.57780/eca-a581170",
+        "10.57780/eca-b3bc031",
+        "10.57780/eca-ba4f434",
+        "10.57780/eca-bad0ef3",
+        "10.57780/eca-becb0b0",
+        "10.57780/eca-c81f67d",
+        "10.57780/eca-ca7feb1",
+        "10.57780/eca-f4f4bc6",
+        "10.57780/eca-fd5c974",
+        "10.57780/esa-0e0b0f3",
+        "10.57780/esa-11ded83",
+        "10.57780/esa-140bc73",
+        "10.57780/esa-1c1eace",
+        "10.57780/esa-290b8b3",
+        "10.57780/esa-30de183",
+        "10.57780/esa-98de183",
+        "10.57780/esa-9bfa873",
+        "10.57780/esa-be0b8f3"
+      ]
+    },
+    "created": {
+      "format": "date-time",
+      "description": "The date when the metadata item was ingested for the first time (i.e. inserted) in the catalogue",
+      "title": "Creation date",
       "type": "string"
+    },
+    "externalId": {
+      "description": "Search by external identifier",
+      "title": "External identifiers",
+      "type": "string"
+    },
+    "published": {
+      "description": "The time when the result became available (e.g. if postprocessing or laboratory analysis is required, it might be different to the phenomenonTime). dateTime in ISO 8601 format (CCYY-MM- DDThh:mm[:ss[.cc]]Z)",
+      "title": "Availability time",
+      "type": "string"
+    },
+    "version": {
+      "description": "The version of the product",
+      "title": "Product version",
+      "type": "string",
+      "enum": [
+        "aa",
+        "ac",
+        "ae",
+        "ba",
+        "bc",
+        "bd",
+        "be",
+        "bf",
+        "ca",
+        "cb",
+        "cc",
+        "cd",
+        "da",
+        "db",
+        "ea"
+      ]
+    },
+    "q": {
+      "description": "Free text search term",
+      "title": "API Records Query",
+      "type": "string"
+    },
+    "processing:datetime": {
+      "format": "date-time",
+      "description": "A date interval requesting entries processed within a given time interval",
+      "title": "Processing date",
+      "type": "string"
+    },
+    "eopf:instrument_mode": {
+      "description": "The sensor mode",
+      "title": "Sensor mode",
+      "type": "string",
+      "enum": [
+        "AUX",
+        "DEFAULT"
+      ]
+    },
+    "eofeos:mission_phase": {
+      "description": "Mission phase, each one has a specific objective for the mission. Values are mission-specific.",
+      "title": "Mission phase",
+      "type": "string",
+      "enum": [
+        "Routine"
+      ]
+    },
+    "sat:absolute_orbit": {
+      "description": "The acquisition orbit number",
+      "title": "Orbit number",
+      "type": "integer"
+    },
+    "updated": {
+      "format": "date-time",
+      "description": "The date when the metadata item was last modified (i.e. updated) in the catalogue",
+      "title": "Modification date",
+      "type": "string"
+    },
+    "product:acquisition_type": {
+      "description": "Used to distinguish at a high level the appropriateness of the acquisition for \"general\" use, whether the product is a nominal acquisition, special calibration product or other",
+      "title": "Acquisition type",
+      "type": "string",
+      "enum": [
+        "calibration",
+        "nominal",
+        "other"
+      ]
     },
     "frame": {
       "description": "The orbit frame",

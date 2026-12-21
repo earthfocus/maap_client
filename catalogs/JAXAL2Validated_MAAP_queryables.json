@@ -1,64 +1,12 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
   "description": "Queryable names for the STAC API Item Search filter.",
   "type": "object",
   "title": "Queryables for JAXAL2Validated_MAAP collection",
   "$id": "https://catalog.maap.eo.esa.int/catalogue/collections/JAXAL2Validated_MAAP/queryables",
   "collection": "JAXAL2Validated_MAAP",
   "properties": {
-    "acquisitionType": {
-      "description": "Used to distinguish at a high level the appropriateness of the acquisition for \"general\" use, whether the product is a nominal acquisition, special calibration product or other",
-      "title": "Acquisition type",
-      "type": "string",
-      "enum": [
-        "OTHER"
-      ]
-    },
-    "missionPhase": {
-      "description": "Mission phase, each one has a specific objective for the mission. Values are mission-specific.",
-      "title": "Mission phase",
-      "type": "string",
-      "enum": [
-        "Routine"
-      ]
-    },
-    "processingDate": {
-      "format": "date-time",
-      "description": "A date interval requesting entries processed within a given time interval",
-      "title": "Processing date",
-      "type": "string"
-    },
-    "instrument": {
-      "description": "The instrument (e.g. MERIS, AATSR, ASAR, HRVIR. SAR)",
-      "title": "Instrument",
-      "type": "string",
-      "enum": [
-        "ATLID",
-        "CPR",
-        "MSI",
-        "SYNERGETIC"
-      ]
-    },
-    "creationDate": {
-      "format": "date-time",
-      "description": "The date when the metadata item was ingested for the first time (i.e. inserted) in the catalogue",
-      "title": "Creation date",
-      "type": "string"
-    },
-    "platform": {
-      "description": "The platform short name",
-      "title": "Platform",
-      "type": "string",
-      "enum": [
-        "EarthCARE"
-      ]
-    },
-    "orbitNumber": {
-      "description": "The acquisition orbit number",
-      "title": "Orbit number",
-      "type": "integer"
-    },
-    "processingCenter": {
+    "processing:facility": {
       "description": "The processing center (e.g. PDHS-E, PDHS-K, DPA, F-ACRI)",
       "title": "Processing center",
       "type": "string",
@@ -66,75 +14,7 @@
         "JAXA_SAOC"
       ]
     },
-    "uid": {
-      "description": "Item identifier",
-      "title": "Item ID",
-      "type": "string"
-    },
-    "modificationDate": {
-      "format": "date-time",
-      "description": "The date when the metadata item was last modified (i.e. updated) in the catalogue",
-      "title": "Modification date",
-      "type": "string"
-    },
-    "productVersion": {
-      "description": "The version of the product",
-      "title": "Product version",
-      "type": "string",
-      "enum": [
-        "ba",
-        "bb",
-        "ca",
-        "cb"
-      ]
-    },
-    "processingLevel": {
-      "description": "The processing level applied to the entry",
-      "title": "Processing level",
-      "type": "string",
-      "enum": [
-        "L2A",
-        "L2B"
-      ]
-    },
-    "sensorType": {
-      "description": "The sensor type",
-      "title": "Sensor type",
-      "type": "string",
-      "enum": [
-        "OPTICAL"
-      ]
-    },
-    "productionStatus": {
-      "description": "The status of the entry",
-      "title": "Production status",
-      "type": "string",
-      "enum": [
-        "ARCHIVED"
-      ]
-    },
-    "processorName": {
-      "description": "The processor software name",
-      "title": "Processor name",
-      "type": "string",
-      "enum": [
-        "JAXA EarthCARE Processor"
-      ]
-    },
-    "track": {
-      "description": "The orbit track",
-      "title": "Track",
-      "type": "string"
-    },
-    "sensorMode": {
-      "description": "The sensor mode",
-      "title": "Sensor mode",
-      "type": "string",
-      "enum": [
-        "DEFAULT"
-      ]
-    },
-    "productType": {
+    "product:type": {
       "description": "A string identifying the entry type",
       "title": "Product type",
       "type": "string",
@@ -148,7 +28,32 @@
         "MSI_CLP_2A"
       ]
     },
-    "orbitDirection": {
+    "platform": {
+      "description": "The platform short name",
+      "title": "Platform",
+      "type": "string",
+      "enum": [
+        "EarthCARE"
+      ]
+    },
+    "datetime": {
+      "description": "Temporal interval to search",
+      "title": "Datetime",
+      "type": "string"
+    },
+    "instruments": {
+      "description": "The instrument (e.g. MERIS, AATSR, ASAR, HRVIR. SAR)",
+      "title": "Instrument",
+      "type": "string",
+      "enum": [
+        "ATLID",
+        "COMBINED",
+        "CPR",
+        "MSI",
+        "SYNERGETIC"
+      ]
+    },
+    "sat:orbit_state": {
       "description": "The acquisition orbit direction",
       "title": "Orbit direction",
       "type": "string",
@@ -157,10 +62,139 @@
         "DESCENDING"
       ]
     },
-    "doi": {
+    "sensorType": {
+      "description": "The sensor type",
+      "title": "Sensor type",
+      "type": "string",
+      "enum": [
+        "OPTICAL"
+      ]
+    },
+    "product:status": {
+      "description": "The status of the entry",
+      "title": "Production status",
+      "type": "string",
+      "enum": [
+        "archived"
+      ]
+    },
+    "id": {
+      "description": "Item identifier",
+      "title": "Item ID",
+      "type": "string"
+    },
+    "processing:software": {
+      "description": "The processor software name",
+      "title": "Processor name",
+      "type": "string",
+      "enum": [
+        "JAXA EarthCARE Processor"
+      ]
+    },
+    "track": {
+      "description": "The orbit track",
+      "title": "Track",
+      "type": "string"
+    },
+    "processing:level": {
+      "description": "The processing level applied to the entry",
+      "title": "Processing level",
+      "type": "string",
+      "enum": [
+        "L2A",
+        "L2B"
+      ]
+    },
+    "sci:doi": {
       "description": "Digital Object Identifier identifying the product (see http://www.doi.org)",
       "title": "Doi",
+      "type": "string",
+      "enum": [
+        "10.57746/EO.01jdvd0xm10ema4rxwbpcd0dn1",
+        "10.57746/EO.01jdvd2gqq34e6yz9p8kfe68x5",
+        "10.57746/EO.01jkwjeg2y0bqndnsvjvaaskaw",
+        "10.57746/EO.01jkwjjsm4b9a9qws9xpxjajnv",
+        "10.57746/EO.01jkwjk45jrx9frz6c11x4rs8e",
+        "10.57746/EO.01jkwjkd9yt4shyz0z27drfve3",
+        "10.57746/EO.01jkwjp98y6mndbxt887cgcgw6"
+      ]
+    },
+    "created": {
+      "format": "date-time",
+      "description": "The date when the metadata item was ingested for the first time (i.e. inserted) in the catalogue",
+      "title": "Creation date",
       "type": "string"
+    },
+    "externalId": {
+      "description": "Search by external identifier",
+      "title": "External identifiers",
+      "type": "string"
+    },
+    "published": {
+      "description": "The time when the result became available (e.g. if postprocessing or laboratory analysis is required, it might be different to the phenomenonTime). dateTime in ISO 8601 format (CCYY-MM- DDThh:mm[:ss[.cc]]Z)",
+      "title": "Availability time",
+      "type": "string"
+    },
+    "version": {
+      "description": "The version of the product",
+      "title": "Product version",
+      "type": "string",
+      "enum": [
+        "aa",
+        "ab",
+        "ac",
+        "ba",
+        "bb",
+        "ca",
+        "cb",
+        "cc"
+      ]
+    },
+    "q": {
+      "description": "Free text search term",
+      "title": "API Records Query",
+      "type": "string"
+    },
+    "processing:datetime": {
+      "format": "date-time",
+      "description": "A date interval requesting entries processed within a given time interval",
+      "title": "Processing date",
+      "type": "string"
+    },
+    "eopf:instrument_mode": {
+      "description": "The sensor mode",
+      "title": "Sensor mode",
+      "type": "string",
+      "enum": [
+        "DEFAULT"
+      ]
+    },
+    "eofeos:mission_phase": {
+      "description": "Mission phase, each one has a specific objective for the mission. Values are mission-specific.",
+      "title": "Mission phase",
+      "type": "string",
+      "enum": [
+        "Routine"
+      ]
+    },
+    "sat:absolute_orbit": {
+      "description": "The acquisition orbit number",
+      "title": "Orbit number",
+      "type": "integer"
+    },
+    "updated": {
+      "format": "date-time",
+      "description": "The date when the metadata item was last modified (i.e. updated) in the catalogue",
+      "title": "Modification date",
+      "type": "string"
+    },
+    "product:acquisition_type": {
+      "description": "Used to distinguish at a high level the appropriateness of the acquisition for \"general\" use, whether the product is a nominal acquisition, special calibration product or other",
+      "title": "Acquisition type",
+      "type": "string",
+      "enum": [
+        "other"
+      ]
     },
     "frame": {
       "description": "The orbit frame",

@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+**Upgrade required:** 0.3.1 and earlier build filters with names MAAP no longer
+supports, so their searches fail with HTTP 400.
+
+### Fixed
+
+- Searches filter on `product:type`, `version` and `sat:absolute_orbit`, the names the
+  MAAP queryables advertise, instead of `productType`, `productVersion` and
+  `orbitNumber`: some MAAP nodes reject the old names with HTTP 400 ("The parameter
+  'productType' is not supported"), which made catalog builds and searches fail
+  intermittently.
+
 ## 0.3.1
 
 ### Added
