@@ -75,8 +75,10 @@ class SpatialFilter:
                 or crosses the antimeridian (not verified against MAAP)
         """
         _check_lon_lat(lon, lat, "--point")
-        if not radius_km > 0:
-            raise InvalidRequestError(f"--radius: {radius_km:g} km must be greater than 0")
+        if not (math.isfinite(radius_km) and radius_km > 0):
+            raise InvalidRequestError(
+                f"--radius: {radius_km:g} km must be a finite number greater than 0"
+            )
         vertex_km = radius_km / math.cos(math.pi / CIRCLE_VERTICES)
         if abs(lat) + vertex_km / KM_PER_DEGREE >= 90:
             raise InvalidRequestError(

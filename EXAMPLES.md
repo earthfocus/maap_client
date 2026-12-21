@@ -265,7 +265,8 @@ take it (registry files hold no footprints).
 - `--bbox` and `--point` are mutually exclusive. Values are space-separated, so negative
   numbers work as they are (`--bbox -10 35 30 60`).
 - Items MAAP indexes without a footprint (most JAXA L2 products, EarthCARE `BBR_SNG`,
-  `AUX_JSG`) are never matched; the client warns when the product has such items.
+  `AUX_JSG`) are never matched; the client samples up to 10 of the product's items in
+  the range and warns when any lacks a footprint.
 - `sync` with an area keeps searching day by day: a long range takes as long as without one.
 
 ```bash

@@ -536,6 +536,7 @@ class MaapSearcher:
             datetime=datetime_arg,
             method="GET",
             max_items=FOOTPRINT_SAMPLE_SIZE,
+            limit=FOOTPRINT_SAMPLE_SIZE,
         )
         with _rejected_as_invalid():
             items = list(search.items())
@@ -723,8 +724,7 @@ class MaapSearcher:
             )
         else:
             try:
-                # area passed positionally: tests stub _matched as (self, *args)
-                count = self._matched(collection, filter_str, start, end, area)
+                count = self._matched(collection, filter_str, start, end, area=area)
                 if count is not None and count <= period_days:
                     urls = self._search_range(
                         collection, product_type, baseline, filter_str, start, end, format, verbose,

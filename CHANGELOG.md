@@ -10,8 +10,8 @@ supports, so their searches fail with HTTP 400.
 - Search by area: `--bbox W S E N` and `--point LON LAT --radius KM` on `search`, `get`
   and `sync`, and `area=SpatialFilter(...)` on `MaapClient.search`, `get` and `sync`.
   MAAP filters server-side, combined with the time options, `--orbit` and the mission
-  filters. The client warns when the product has items MAAP indexes without footprint,
-  which a search by area cannot find.
+  filters. The client samples up to 10 of the product's items and warns when any has no
+  footprint, which a search by area cannot find.
 
 ### Fixed
 

@@ -159,7 +159,8 @@ maap sync EarthCAREL2Validated_MAAP CPR_CLD_2A --bbox -10 35 30 60
 A box with `W > E` crosses the antimeridian (`--bbox 170 -10 -170 10`); a circle that
 crosses it or reaches a pole is rejected, use `--bbox` there. Items MAAP indexes without
 a footprint (most JAXA L2 products, EarthCARE `BBR_SNG` and `AUX_JSG`) can never be found
-by area: the client warns when the product has such items. In Python, pass
+by area: the client samples up to 10 of the product's items in the range and warns
+when any lacks a footprint. In Python, pass
 `area=SpatialFilter.from_bbox(...)` or `SpatialFilter.from_point(...)` to
 `MaapClient.search`, `get` or `sync`.
 
