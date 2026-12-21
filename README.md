@@ -2,13 +2,19 @@
 
 [![PyPI](https://img.shields.io/pypi/v/maap-client?label=PyPI)](https://pypi.org/project/maap-client/)
 
+> [!TIP]
+> **New: search by area.** `search`, `get` and `sync` now take `--bbox W S E N` or
+> `--point LON LAT --radius KM`, e.g.
+> `maap search EarthCAREL2Validated_MAAP CPR_CLD_2A --date 2025-10-02 --bbox -10 35 30 60`.
+> See [Search by area](#search-by-area).
+
 > [!CAUTION]
 > **Upgrade required.** maap-client 0.3.1 and earlier search with filter names
 > (`productType`, `productVersion`, `orbitNumber`) that MAAP no longer supports, so
 > searches fail with HTTP 400. Upgrade with `pip install -U maap-client`.
 
 A Python client for ESA MAAP satellite data, with a CLI (`maap`) and a Python library.
-It browses the MAAP catalogue, searches products by date, orbit or mission-specific
+It browses the MAAP catalogue, searches products by date, orbit, area or mission-specific
 filters, and downloads them with your MAAP credentials into a predictable dated layout,
 with text-file tracking for unattended pipelines.
 
@@ -133,6 +139,29 @@ Use `maap <command> -h` for every option. Filters depend on the mission
 `--major-cycle`; Aeolus and FLEX `--orbit`; CryoSat `--orbit`; EarthCARE, Biomass and
 CryoSat also `--orbit-direction ascending|descending`, with search only); a filter the
 mission does not have is rejected with the list of available ones.
+
+### Search by area
+
+`search`, `get` and `sync` take a search area, which MAAP filters server-side and
+which combines with any time option, `--orbit` (search and get) and the mission filters:
+
+```bash
+# Granules that crossed a box: west south east north, lon/lat degrees
+maap search EarthCAREL2Validated_MAAP CPR_CLD_2A --date 2025-10-02 --bbox -10 35 30 60
+
+# Granules that passed within 30 km of a point (lon lat)
+maap get EarthCAREL2Validated_MAAP CPR_CLD_2A --start 2025-10-01 --end 2025-10-07 --point 1.5 -19.5 --radius 30 --dry-run
+
+# Keep a region up to date (for cron)
+maap sync EarthCAREL2Validated_MAAP CPR_CLD_2A --bbox -10 35 30 60
+```
+
+A box with `W > E` crosses the antimeridian (`--bbox 170 -10 -170 10`); a circle that
+crosses it or reaches a pole is rejected, use `--bbox` there. Items MAAP indexes without
+a footprint (most JAXA L2 products, EarthCARE `BBR_SNG` and `AUX_JSG`) can never be found
+by area: the client warns when the product has such items. In Python, pass
+`area=SpatialFilter.from_bbox(...)` or `SpatialFilter.from_point(...)` to
+`MaapClient.search`, `get` or `sync`.
 
 ### Automation
 
