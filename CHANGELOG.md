@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-**Upgrade required:** 0.3.1 and earlier build filters with names MAAP is retiring; they
-fail intermittently now and will stop working once the old names are removed.
+**Upgrade required:** 0.3.1 and earlier build filters with names MAAP no longer
+supports, so their searches fail with HTTP 400.
 
 ### Fixed
 
