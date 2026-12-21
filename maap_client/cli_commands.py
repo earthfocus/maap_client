@@ -11,6 +11,7 @@ from maap_client.auth import load_credentials, offline_token_expiry
 from maap_client.cli_helpers import (
     apply_cli_overrides,
     collect_filter_args,
+    collect_spatial_arg,
     get_client,
     load_config,
     mission_client,
@@ -226,6 +227,7 @@ def cmd_search(args: argparse.Namespace) -> int:
             accumulated_files.extend(f for f in files if f not in accumulated_files)
 
     try:
+        area = collect_spatial_arg(args)
         # Use facade search() method
         result = client.search(
             collection=args.collection,
@@ -241,6 +243,7 @@ def cmd_search(args: argparse.Namespace) -> int:
             format=getattr(args, 'format', None),
             reverse=getattr(args, 'newest_first', False),
             on_day=on_day,
+            area=area,
         )
         urls = result.urls
 
@@ -409,6 +412,7 @@ def cmd_get(args: argparse.Namespace) -> int:
 
     try:
         start, end = resolve_date_args(args) if not orbit else (None, None)
+        area = collect_spatial_arg(args)
         result = client.get(
             collection=args.collection,
             product_type=args.product,
@@ -425,6 +429,7 @@ def cmd_get(args: argparse.Namespace) -> int:
             product_dir=getattr(args, 'product_dir', False),
             reverse=getattr(args, 'newest_first', False),
             all_versions=getattr(args, 'all_versions', False),
+            area=area,
         )
 
         # Report results
@@ -465,6 +470,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
     start, end = resolve_date_args(args)
 
     try:
+        area = collect_spatial_arg(args)
         # Use facade sync() method
         result = client.sync(
             collection=args.collection,
@@ -479,6 +485,7 @@ def cmd_sync(args: argparse.Namespace) -> int:
             product_dir=getattr(args, 'product_dir', False),
             reverse=getattr(args, 'newest_first', False),
             all_versions=getattr(args, 'all_versions', False),
+            area=area,
         )
 
         # Report results
