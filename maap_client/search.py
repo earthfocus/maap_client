@@ -523,8 +523,11 @@ class MaapSearcher:
         (items sampled, items without footprint) among up to
         FOOTPRINT_SAMPLE_SIZE items of the product in the window, searched
         without area or mission filters (one request). MAAP never matches an
-        item without footprint in a spatial search.
+        item without footprint in a spatial search. A one-sided window is
+        completed as search_urls completes it (mission bounds, now).
         """
+        if start is not None or end is not None:
+            start, end = self._resolve_time_range(start, end)
         datetime_arg = (start, end) if start is not None and end is not None else None
         search = self.client.search(
             collections=[collection],
