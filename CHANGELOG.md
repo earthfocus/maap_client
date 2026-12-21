@@ -15,6 +15,10 @@ supports, so their searches fail with HTTP 400.
 
 ### Fixed
 
+- `sync --max-items` counts pending products over all baselines, as documented, never
+  splitting a product's files: it counted files, and per baseline, so `sync -n 10`
+  over three baselines could download 30 files and leave a multi-file product half
+  downloaded until the next run.
 - Searches filter on `product:type`, `version` and `sat:absolute_orbit`, the names the
   MAAP queryables advertise, instead of `productType`, `productVersion` and
   `orbitNumber`: some MAAP nodes reject the old names with HTTP 400 ("The parameter

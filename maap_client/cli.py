@@ -110,6 +110,62 @@ def add_spatial_options(parser: argparse.ArgumentParser) -> None:
     )
 
 
+def add_time_options(container, orbit: bool = False, days_back: bool = True) -> None:
+    """
+    --date, --days-back, --orbit and --start (mutually exclusive), then --end,
+    in that order. orbit adds the orbit-based search of search and get;
+    days_back is off for the state commands.
+    """
+    exclusive = container.add_mutually_exclusive_group()
+    exclusive.add_argument(
+        "--date", help="Single date (YYYY-MM-DD) or exact datetime (YYYY-MM-DDTHH:MM:SSZ)"
+    )
+    if days_back:
+        exclusive.add_argument(
+            "--days-back", "-d", type=int, help="Days to look back from now"
+        )
+    if orbit:
+        exclusive.add_argument(
+            "--orbit",
+            help="Orbit-based search: orbit number with optional frame letter "
+                 "(e.g., '1525' for all frames, '01525F' for one)"
+        )
+    exclusive.add_argument(
+        "--start", "-s", help="Start datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
+    )
+    container.add_argument(
+        "--end", "-e", help="End datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
+    )
+
+
+def add_max_items_option(container, action: str) -> None:
+    """--max-items of search, get and sync: products, counted over the whole range."""
+    container.add_argument(
+        "--max-items", "-n", type=int, default=50000,
+        help=f"Maximum items to {action}"
+    )
+
+
+def add_format_option(container) -> None:
+    """--format: the asset format, default per mission."""
+    container.add_argument(
+        "--format",
+        default=None,
+        help="zip, all, or a file extension; default per mission",
+    )
+
+
+def add_product_dir_option(container) -> None:
+    """--product-dir: one folder per product, keeping its internal sub-folders."""
+    container.add_argument(
+        "--product-dir", action="store_true",
+        help=(
+            "Put each product's files in a folder named after the product, "
+            "keeping its internal sub-folders"
+        ),
+    )
+
+
 class _NotAnOption(argparse.Action):
     """An option a command does not have, declared so argparse does not take it as
     an abbreviation of a longer one (--orbit of --orbit-direction)."""
@@ -265,24 +321,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # Filtering options group
     filter_group = search_parser.add_argument_group("filtering options")
-    filter_exclusive = filter_group.add_mutually_exclusive_group()
-    filter_exclusive.add_argument(
-        "--date", help="Single date (YYYY-MM-DD) or exact datetime (YYYY-MM-DDTHH:MM:SSZ)"
-    )
-    filter_exclusive.add_argument(
-        "--days-back", "-d", type=int, help="Days to look back from now"
-    )
-    filter_exclusive.add_argument(
-        "--orbit",
-        help="Orbit-based search: orbit number with optional frame letter "
-             "(e.g., '1525' for all frames, '01525F' for one)"
-    )
-    filter_exclusive.add_argument(
-        "--start", "-s", help="Start datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
-    )
-    filter_group.add_argument(
-        "--end", "-e", help="End datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
-    )
+    add_time_options(filter_group, orbit=True)
     add_filter_options(filter_group)
     add_spatial_options(search_parser)
 
@@ -297,20 +336,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     # Other options group
     other_group = search_parser.add_argument_group("other options")
-    other_group.add_argument(
-        "--max-items", "-n", type=int, default=50000,
-        help="Maximum items to search"
-    )
+    add_max_items_option(other_group, "search")
     other_group.add_argument(
         "--use-catalog",
         action="store_true",
         help="Use built catalog for time bounds (faster, may be stale)"
     )
-    other_group.add_argument(
-        "--format",
-        default=None,
-        help="zip, all, or a file extension; default per mission",
-    )
+    add_format_option(other_group)
     other_group.add_argument(
         "--newest-first", action="store_true",
         help="Return URLs sorted newest-first by sensing time",
@@ -357,19 +389,7 @@ Notes:
     filter_group = download_parser.add_argument_group(
         "filtering options (only with --registry)"
     )
-    filter_exclusive = filter_group.add_mutually_exclusive_group()
-    filter_exclusive.add_argument(
-        "--date", help="Single date (YYYY-MM-DD) or exact datetime (YYYY-MM-DDTHH:MM:SSZ)"
-    )
-    filter_exclusive.add_argument(
-        "--days-back", "-d", type=int, help="Days to look back from now"
-    )
-    filter_exclusive.add_argument(
-        "--start", "-s", help="Start datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
-    )
-    filter_group.add_argument(
-        "--end", "-e", help="End datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
-    )
+    add_time_options(filter_group)
     add_filter_options(filter_group)
     filter_group.add_argument(
         "--orbit",
@@ -386,13 +406,7 @@ Notes:
     output_group.add_argument(
         "--dry-run", action="store_true", help="Show what would be downloaded"
     )
-    output_group.add_argument(
-        "--product-dir", action="store_true",
-        help=(
-            "Put each product's files in a folder named after the product, "
-            "keeping its internal sub-folders"
-        ),
-    )
+    add_product_dir_option(output_group)
 
     # Other options group
     other_group = download_parser.add_argument_group("other options")
@@ -440,24 +454,7 @@ Notes:
 
     # Filtering options group
     filter_group = get_parser.add_argument_group("filtering options")
-    filter_exclusive = filter_group.add_mutually_exclusive_group()
-    filter_exclusive.add_argument(
-        "--date", help="Single date (YYYY-MM-DD) or exact datetime (YYYY-MM-DDTHH:MM:SSZ)"
-    )
-    filter_exclusive.add_argument(
-        "--days-back", "-d", type=int, help="Days to look back from now"
-    )
-    filter_exclusive.add_argument(
-        "--orbit",
-        help="Orbit-based search: orbit number with optional frame letter "
-             "(e.g., '1525' for all frames, '01525F' for one)"
-    )
-    filter_exclusive.add_argument(
-        "--start", "-s", help="Start datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
-    )
-    filter_group.add_argument(
-        "--end", "-e", help="End datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
-    )
+    add_time_options(filter_group, orbit=True)
     add_filter_options(filter_group)
     add_spatial_options(get_parser)
 
@@ -469,25 +466,12 @@ Notes:
     output_group.add_argument(
         "--dry-run", action="store_true", help="Show what would be downloaded"
     )
-    output_group.add_argument(
-        "--product-dir", action="store_true",
-        help=(
-            "Put each product's files in a folder named after the product, "
-            "keeping its internal sub-folders"
-        ),
-    )
+    add_product_dir_option(output_group)
 
     # Other options group
     other_group = get_parser.add_argument_group("other options")
-    other_group.add_argument(
-        "--max-items", "-n", type=int, default=50000,
-        help="Maximum items to get"
-    )
-    other_group.add_argument(
-        "--format",
-        default=None,
-        help="zip, all, or a file extension; default per mission",
-    )
+    add_max_items_option(other_group, "get")
+    add_format_option(other_group)
     other_group.add_argument(
         "--newest-first", action="store_true",
         help="Search and download newest sensing times first",
@@ -517,46 +501,17 @@ Notes:
     sync_parser.add_argument("collection", type=non_empty_string, help="Collection name")
     sync_parser.add_argument("product", type=non_empty_string, help="Product type")
     sync_parser.add_argument("baseline", nargs="?", default=None, help="Baseline version (if omitted, syncs all baselines)")
-    # Time range options (mutually exclusive modes)
-    sync_time_group = sync_parser.add_mutually_exclusive_group()
-    sync_time_group.add_argument(
-        "--date", help="Single date (YYYY-MM-DD) or exact datetime (YYYY-MM-DDTHH:MM:SSZ)"
-    )
-    sync_time_group.add_argument(
-        "--days-back", "-d", type=int, help="Days to look back from now"
-    )
-    sync_time_group.add_argument(
-        "--start", "-s", help="Start datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
-    )
-    sync_parser.add_argument(
-        "--end", "-e", help="End datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
-    )
+    add_time_options(sync_parser)
     add_filter_options(sync_parser)
     add_spatial_options(sync_parser)
     # sync walks days: no --orbit
     sync_parser.add_argument("--orbit", nargs="?", action=_NotAnOption, help=argparse.SUPPRESS)
-    sync_parser.add_argument(
-        "--max-items",
-        "-n",
-        type=int,
-        default=50000,
-        help="Maximum items to synchronize",
-    )
+    add_max_items_option(sync_parser, "synchronize")
     sync_parser.add_argument(
         "--out-dir", "-o", type=Path, help="Output directory"
     )
-    sync_parser.add_argument(
-        "--format",
-        default=None,
-        help="zip, all, or a file extension; default per mission",
-    )
-    sync_parser.add_argument(
-        "--product-dir", action="store_true",
-        help=(
-            "Put each product's files in a folder named after the product, "
-            "keeping its internal sub-folders"
-        ),
-    )
+    add_format_option(sync_parser)
+    add_product_dir_option(sync_parser)
     sync_parser.add_argument(
         "--newest-first", action="store_true",
         help="Search and download newest sensing times first",
@@ -590,10 +545,7 @@ Notes:
     state_show.add_argument("collection", type=non_empty_string, help="Collection name")
     state_show.add_argument("product", type=non_empty_string, help="Product type")
     state_show.add_argument("baseline", type=non_empty_string, help="Baseline version")
-    state_show_time = state_show.add_mutually_exclusive_group()
-    state_show_time.add_argument("--date", help="Single date (YYYY-MM-DD) or exact datetime (YYYY-MM-DDTHH:MM:SSZ)")
-    state_show_time.add_argument("--start", "-s", help="Start datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)")
-    state_show.add_argument("--end", "-e", help="End datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)")
+    add_time_options(state_show, days_back=False)
     add_mission_option(state_show)
     state_show.set_defaults(func=cmd_state_show)
 
@@ -611,10 +563,7 @@ Notes:
         default="downloads",
         help="Type of pending items (default: %(default)s)",
     )
-    state_pending_time = state_pending.add_mutually_exclusive_group()
-    state_pending_time.add_argument("--date", help="Single date (YYYY-MM-DD) or exact datetime (YYYY-MM-DDTHH:MM:SSZ)")
-    state_pending_time.add_argument("--start", "-s", help="Start datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)")
-    state_pending.add_argument("--end", "-e", help="End datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)")
+    add_time_options(state_pending, days_back=False)
     add_mission_option(state_pending)
     state_pending.set_defaults(func=cmd_state_pending)
 
