@@ -2,6 +2,12 @@
 
 [![PyPI](https://img.shields.io/pypi/v/maap-client?label=PyPI)](https://pypi.org/project/maap-client/)
 
+> [!CAUTION]
+> **Upgrade required.** maap-client 0.3.1 and earlier search with filter names
+> (`productType`, `productVersion`, `orbitNumber`) that MAAP is retiring. Searches
+> already fail intermittently with HTTP 400 and will stop working once the old names
+> are removed. Upgrade with `pip install -U maap-client`.
+
 A Python client for ESA MAAP satellite data, with a CLI (`maap`) and a Python library.
 It browses the MAAP catalogue, searches products by date, orbit or mission-specific
 filters, and downloads them with your MAAP credentials into a predictable dated layout,

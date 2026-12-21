@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+**Upgrade required:** 0.3.1 and earlier build filters with names MAAP is retiring; they
+fail intermittently now and will stop working once the old names are removed.
+
 ### Fixed
 
 - Searches filter on `product:type`, `version` and `sat:absolute_orbit`, the names the
