@@ -15,6 +15,7 @@ from maap_client.filters import option_flag, search_only_message
 from maap_client.mission_select import resolve_mission
 from maap_client.missions import MISSIONS
 from maap_client.registry import read_pairs_file
+from maap_client.spatial import SpatialFilter
 from maap_client.utils import parse_datetime, parse_orbit
 
 
@@ -229,6 +230,28 @@ def collect_filter_args(args: argparse.Namespace) -> Optional[dict[str, str]]:
         option: getattr(args, option) for option in filter_options() if getattr(args, option, None)
     }
     return given or None
+
+
+def collect_spatial_arg(args: argparse.Namespace) -> Optional[SpatialFilter]:
+    """
+    The search area of --bbox or --point/--radius, or None.
+
+    Raises:
+        InvalidRequestError: --point without --radius (or the reverse), or
+            invalid values (see SpatialFilter)
+    """
+    bbox = getattr(args, "bbox", None)
+    point = getattr(args, "point", None)
+    radius = getattr(args, "radius", None)
+    if point is not None and radius is None:
+        raise InvalidRequestError("--point requires --radius")
+    if radius is not None and point is None:
+        raise InvalidRequestError("--radius requires --point")
+    if bbox is not None:
+        return SpatialFilter.from_bbox(*bbox)
+    if point is not None:
+        return SpatialFilter.from_point(point[0], point[1], radius)
+    return None
 
 
 def validate_download_filter_args(args: argparse.Namespace) -> Optional[str]:

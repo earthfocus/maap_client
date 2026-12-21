@@ -88,6 +88,28 @@ def add_filter_options(group) -> None:
         group.add_argument(option_flag(option), metavar=f"{metavar}[,{metavar}...]", help=help_text)
 
 
+def add_spatial_options(parser: argparse.ArgumentParser) -> None:
+    """--bbox or --point/--radius: a search area MAAP filters server-side."""
+    group = parser.add_argument_group(
+        "spatial options",
+        "Search area in lon/lat degrees (WGS84).\n"
+        "Items MAAP indexes without footprint are never matched.",
+    )
+    area = group.add_mutually_exclusive_group()
+    area.add_argument(
+        "--bbox", nargs=4, type=float, metavar=("W", "S", "E", "N"),
+        help="Bounding box: west south east north (W > E crosses the antimeridian)",
+    )
+    area.add_argument(
+        "--point", nargs=2, type=float, metavar=("LON", "LAT"),
+        help="Center of a circle, with --radius",
+    )
+    group.add_argument(
+        "--radius", type=float, metavar="KM",
+        help="Radius around --point, in km (required with --point)",
+    )
+
+
 class _NotAnOption(argparse.Action):
     """An option a command does not have, declared so argparse does not take it as
     an abbreviation of a longer one (--orbit of --orbit-direction)."""
@@ -228,7 +250,8 @@ def build_parser() -> argparse.ArgumentParser:
         help="Search for products (by date, time range or orbit)",
         description="Search for product URLs using time-based or orbit-based queries.",
         epilog="Note: --date, --start/--end, --days-back and --orbit are mutually exclusive.\n"
-               "--frame combines with any time option or with a frame-less --orbit.",
+               "--frame combines with any time option or with a frame-less --orbit.\n"
+               "--bbox and --point/--radius combine with any time option, --orbit and the mission filters.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     search_parser.add_argument("collection", type=non_empty_string, help="Collection name")
@@ -261,6 +284,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--end", "-e", help="End datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
     )
     add_filter_options(filter_group)
+    add_spatial_options(search_parser)
 
     # Output options group
     output_group = search_parser.add_argument_group("output options")
@@ -400,6 +424,7 @@ Notes:
 Notes:
   --date, --start/--end, --days-back and --orbit are mutually exclusive.
   --frame combines with any time option or with a frame-less --orbit.
+  --bbox and --point/--radius combine with any time option, --orbit and the mission filters.
   For advanced options (--use-catalog, --registry), use 'search' and 'download' separately.
         """,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -434,6 +459,7 @@ Notes:
         "--end", "-e", help="End datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
     )
     add_filter_options(filter_group)
+    add_spatial_options(get_parser)
 
     # Output options group
     output_group = get_parser.add_argument_group("output options")
@@ -482,6 +508,11 @@ Notes:
         "sync",
         help="Sync products (for crontab)",
         description="Incrementally sync products with automatic state tracking. Designed for crontab/scheduled workflows.",
+        epilog="""
+Notes:
+  --bbox and --point/--radius combine with any time option and the mission filters.
+        """,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     sync_parser.add_argument("collection", type=non_empty_string, help="Collection name")
     sync_parser.add_argument("product", type=non_empty_string, help="Product type")
@@ -501,6 +532,7 @@ Notes:
         "--end", "-e", help="End datetime (YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ)"
     )
     add_filter_options(sync_parser)
+    add_spatial_options(sync_parser)
     # sync walks days: no --orbit
     sync_parser.add_argument("--orbit", nargs="?", action=_NotAnOption, help=argparse.SUPPRESS)
     sync_parser.add_argument(

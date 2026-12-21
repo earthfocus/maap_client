@@ -251,6 +251,29 @@ maap search AeolusBaseline16Products10 ALD_U_N_1B --date 2023-04-30
 maap search EarthCAREL1Validated_MAAP CPR_NOM_1B BA --date 2025-01-01 --orbit-direction descending
 ```
 
+### Spatial options
+
+`search`, `get` and `sync` also take a search area, filtered by MAAP and combinable with
+any time option, `--orbit` (search and get) and the mission filters. `download` does not
+take it (registry files hold no footprints).
+
+- `--bbox W S E N`: west, south, east, north in lon/lat degrees (WGS84). `W > E` crosses
+  the antimeridian, e.g. `--bbox 170 -10 -170 10`.
+- `--point LON LAT --radius KM`: granules whose track passes within `KM` of the point.
+  `--radius` is required with `--point`; a circle that crosses the antimeridian or
+  reaches a pole is rejected (use `--bbox`).
+- `--bbox` and `--point` are mutually exclusive. Values are space-separated, so negative
+  numbers work as they are (`--bbox -10 35 30 60`).
+- Items MAAP indexes without a footprint (most JAXA L2 products, EarthCARE `BBR_SNG`,
+  `AUX_JSG`) are never matched; the client samples up to 10 of the product's items in
+  the range and warns when any lacks a footprint.
+- `sync` with an area keeps searching day by day: a long range takes as long as without one.
+
+```bash
+maap search EarthCAREL2Validated_MAAP CPR_CLD_2A --date 2025-10-02 --bbox 1.3 -20 1.7 -19
+maap search EarthCAREL2Validated_MAAP CPR_CLD_2A --date 2025-10-02 --point 1.5 -19.5 --radius 30
+```
+
 ---
 
 ## On-disk layout
@@ -564,6 +587,10 @@ maap -v search EarthCAREL0L1Products_MAAP CPR_NOM_1B DA --date 2025-01-01 --form
 maap -v search EarthCAREL0L1Products_MAAP CPR_NOM_1B DA --date 2025-01-01 --max-items 100
 maap -v search EarthCAREL0L1Products_MAAP CPR_NOM_1B DA --days-back 3 --newest-first
 maap -v search EarthCAREL0L1Products_MAAP CPR_NOM_1B DA --use-catalog
+
+# By area: a box (W S E N), or within a radius in km of a point (LON LAT)
+maap -v search EarthCAREL2Validated_MAAP CPR_CLD_2A --date 2025-10-02 --bbox -10 35 30 60
+maap -v search EarthCAREL2Validated_MAAP CPR_CLD_2A --start 2025-01-01 --end 2025-12-31 --point 1.5 -19.5 --radius 30
 ```
 
 ### Download
@@ -595,6 +622,7 @@ maap -v get EarthCAREL0L1Products_MAAP CPR_NOM_1B DA --date 2025-01-01 --frame C
 maap -v get EarthCAREL0L1Products_MAAP CPR_NOM_1B DA --date 2025-01-01 --product-dir --format all
 maap -v get EarthCAREL0L1Products_MAAP CPR_NOM_1B DA --date 2025-01-01 --dry-run
 maap -v get EarthCAREL0L1Products_MAAP CPR_NOM_1B DA --date 2025-01-01 --max-items 5
+maap -v get EarthCAREL1Validated_MAAP CPR_NOM_1B --date 2025-10-02 --frame D --bbox -10 35 30 60 --dry-run
 ```
 
 ### Sync (cron)
@@ -610,6 +638,7 @@ maap -v sync EarthCAREL0L1Products_MAAP CPR_NOM_1B --days-back 3            # al
 maap -v sync EarthCAREL0L1Products_MAAP CPR_NOM_1B DA --days-back 3 --frame C,D
 maap -v sync EarthCAREL0L1Products_MAAP CPR_NOM_1B DA --days-back 1 -o ./sync_data
 maap -v sync EarthCAREL0L1Products_MAAP CPR_NOM_1B DA --days-back 7 --max-items 100
+maap -v sync EarthCAREL2Validated_MAAP CPR_CLD_2A --days-back 3 --point 1.5 -19.5 --radius 30
 ```
 
 ### State management
@@ -779,6 +808,12 @@ print(result.total_count, result.baselines_found)
 result = client.search("EarthCAREL2Validated_MAAP", "CPR_CLD_2A", orbit="08962F")
 result = client.search("EarthCAREL2Validated_MAAP", "CPR_CLD_2A", orbit="8962", filters={"frame": ["C", "D"]})
 result = client.search("EarthCAREL2Validated_MAAP", "CPR_CLD_2A", start=datetime(2024, 12, 1, tzinfo=timezone.utc), format="hdr")
+
+# By area: a box (W, S, E, N) or a circle of radius_km around a point (lon, lat)
+from maap_client import SpatialFilter
+day = dict(start=datetime(2025, 10, 2, tzinfo=timezone.utc), end=datetime(2025, 10, 2, 23, 59, 59, tzinfo=timezone.utc))
+result = client.search("EarthCAREL2Validated_MAAP", "CPR_CLD_2A", area=SpatialFilter.from_bbox(-10, 35, 30, 60), **day)
+result = client.search("EarthCAREL2Validated_MAAP", "CPR_CLD_2A", area=SpatialFilter.from_point(1.5, -19.5, 30), **day)
 
 # Download (returns DownloadResult)
 downloaded = client.download(urls=result.urls, collection="EarthCAREL2Validated_MAAP")

@@ -5,6 +5,14 @@
 **Upgrade required:** 0.3.1 and earlier build filters with names MAAP no longer
 supports, so their searches fail with HTTP 400.
 
+### Added
+
+- Search by area: `--bbox W S E N` and `--point LON LAT --radius KM` on `search`, `get`
+  and `sync`, and `area=SpatialFilter(...)` on `MaapClient.search`, `get` and `sync`.
+  MAAP filters server-side, combined with the time options, `--orbit` and the mission
+  filters. The client samples up to 10 of the product's items and warns when any has no
+  footprint, which a search by area cannot find.
+
 ### Fixed
 
 - Searches filter on `product:type`, `version` and `sat:absolute_orbit`, the names the
