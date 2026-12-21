@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.2
 
 **Upgrade required:** 0.3.1 and earlier build filters with names MAAP no longer
 supports, so their searches fail with HTTP 400.
