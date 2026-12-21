@@ -118,7 +118,7 @@ def _product_key(url: str) -> str:
     return parsed.product if parsed and parsed.product else url
 
 
-def _first_products(urls: list[str], max_items: int) -> list[str]:
+def first_products(urls: list[str], max_items: int) -> list[str]:
     """The URLs of the first max_items products, in order: max_items counts
     products (STAC items), so the files of a product are never split."""
     kept: set[str] = set()
@@ -771,7 +771,7 @@ class MaapSearcher:
                 logger.info(f"Total: {len(urls)} URLs")
 
         # Sort before cutting: the server returns items in no particular order
-        return _first_products(sort_by_sensing_time(urls, reverse=reverse), max_items)
+        return first_products(sort_by_sensing_time(urls, reverse=reverse), max_items)
 
     def _search_range(
         self,

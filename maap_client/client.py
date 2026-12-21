@@ -29,7 +29,7 @@ from maap_client.filters import (
     sort_by_sensing_time,
     validate_time_range,
 )
-from maap_client.search import MaapSearcher
+from maap_client.search import MaapSearcher, first_products
 from maap_client.tracker import GlobalStateTracker, StateTracker
 from maap_client.missions import NO_BASELINE, Mission, ProductName, get_mission, parse_product
 from maap_client.paths import (
@@ -1114,7 +1114,8 @@ class MaapClient:
                      mission declares without baseline)
             start: Optional start datetime
             end: Optional end datetime (defaults to now)
-            max_items: Maximum items to sync
+            max_items: Maximum products to download, over all baselines
+                (pending ones only; a product's files are never split)
             verbose: Print progress messages
             format: 'zip', 'all' or a file extension (default: the mission's format priority list)
             max_consecutive_failures: Forwarded to batch_download; abort a baseline's batch after this many consecutive failures (None = never).
@@ -1173,6 +1174,7 @@ class MaapClient:
         if area:
             self._warn_missing_footprint(collection, product_type, None, start, end)
 
+        remaining = max_items
         for bl in baselines:
             logger.info(f"Syncing {collection}/{product_type}/{bl.upper()}...")
             logger.info(f"  {to_zulu(start)}")
@@ -1216,11 +1218,15 @@ class MaapClient:
                 # URLs, all inside the range) but the read stays off registry
                 # files a concurrent same-product worker may be appending to.
                 pending = tracker.get_pending_downloads(start, end)
-                to_download = [url for url in urls if url in pending][:max_items]
+                to_download = first_products([url for url in urls if url in pending], remaining)
 
                 if not to_download:
-                    logger.info(f"No new files to download for {bl.upper()}")
+                    if remaining:
+                        logger.info(f"No new files to download for {bl.upper()}")
+                    else:
+                        logger.info(f"--max-items reached: not downloading {bl.upper()}")
                     continue
+                remaining -= len({parsed_urls[url].product for url in to_download})
 
                 logger.info(f"Found {len(urls)} URLs, {len(pending)} pending, downloading {len(to_download)}")
 

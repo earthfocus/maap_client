@@ -138,6 +138,14 @@ def add_time_options(container, orbit: bool = False, days_back: bool = True) -> 
     )
 
 
+def add_max_items_option(container, action: str) -> None:
+    """--max-items of search, get and sync: products, counted over the whole range."""
+    container.add_argument(
+        "--max-items", "-n", type=int, default=50000,
+        help=f"Maximum items to {action}"
+    )
+
+
 def add_format_option(container) -> None:
     """--format: the asset format, default per mission."""
     container.add_argument(
@@ -328,10 +336,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     # Other options group
     other_group = search_parser.add_argument_group("other options")
-    other_group.add_argument(
-        "--max-items", "-n", type=int, default=50000,
-        help="Maximum items to search"
-    )
+    add_max_items_option(other_group, "search")
     other_group.add_argument(
         "--use-catalog",
         action="store_true",
@@ -465,10 +470,7 @@ Notes:
 
     # Other options group
     other_group = get_parser.add_argument_group("other options")
-    other_group.add_argument(
-        "--max-items", "-n", type=int, default=50000,
-        help="Maximum items to get"
-    )
+    add_max_items_option(other_group, "get")
     add_format_option(other_group)
     other_group.add_argument(
         "--newest-first", action="store_true",
@@ -504,13 +506,7 @@ Notes:
     add_spatial_options(sync_parser)
     # sync walks days: no --orbit
     sync_parser.add_argument("--orbit", nargs="?", action=_NotAnOption, help=argparse.SUPPRESS)
-    sync_parser.add_argument(
-        "--max-items",
-        "-n",
-        type=int,
-        default=50000,
-        help="Maximum items to synchronize",
-    )
+    add_max_items_option(sync_parser, "synchronize")
     sync_parser.add_argument(
         "--out-dir", "-o", type=Path, help="Output directory"
     )
