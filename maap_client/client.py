@@ -40,6 +40,7 @@ from maap_client.paths import (
     parse_with_baseline,
 )
 from maap_client.registry import Registry, registry_baselines
+from maap_client.spatial import SpatialFilter
 from maap_client.types import DownloadResult, SearchResult, SyncResult
 from maap_client.utils import normalize_time_range as _normalize_time_range
 from maap_client.utils import normalize_baseline, normalize_format, parse_datetime, to_zulu
@@ -542,6 +543,7 @@ class MaapClient:
         reverse: bool = False,
         on_day: Optional[Callable[[list[str]], None]] = None,
         filters: Optional[dict[str, FilterValues]] = None,
+        area: Optional[SpatialFilter] = None,
     ) -> SearchResult:
         """
         Search for product URLs.
@@ -570,6 +572,9 @@ class MaapClient:
                    a list (e.g. EarthCARE {'frame': ['C', 'D']}, Biomass
                    {'track': [2], 'repeat_cycle': '1'}); see Mission.filters and
                    filters.resolve_filters
+            area: Server-side area filter (see SpatialFilter); items MAAP
+                   indexes without footprint never match, and a warning says
+                   so when the product has such items
 
         Raises:
             InvalidRequestError: If orbit is used with start/end, or start > end,
@@ -590,6 +595,8 @@ class MaapClient:
 
         # Orbit-based search
         if orbit_num is not None:
+            if area:
+                self._warn_missing_footprint(collection, product_type, baseline, None, None)
             urls = self.searcher.search_urls_by_orbit(
                 collection=collection,
                 product_type=product_type,
@@ -599,6 +606,7 @@ class MaapClient:
                 verbose=verbose,
                 format=format,
                 extra=extra,
+                area=area,
             )
             if reverse:
                 urls = sort_by_sensing_time(urls, reverse=True)
@@ -618,6 +626,8 @@ class MaapClient:
                     search_start = max(start, data_start) if start else data_start
                     search_end = min(end, data_end) if end else data_end
 
+        if area:
+            self._warn_missing_footprint(collection, product_type, baseline, search_start, search_end)
         urls = self.searcher.search_urls(
             collection=collection,
             product_type=product_type,
@@ -630,9 +640,43 @@ class MaapClient:
             reverse=reverse,
             on_day=on_day,
             extra=extra,
+            area=area,
         )
 
         return self._search_result(urls, search_start, search_end, self.searcher.last_failed_days)
+
+    def _warn_missing_footprint(
+        self,
+        collection: str,
+        product_type: str,
+        baseline: Optional[str],
+        start: Optional[datetime],
+        end: Optional[datetime],
+    ) -> None:
+        """
+        Warn when sampled items of the product have no footprint, which a
+        spatial search can never find. A failed sample is only logged at
+        debug level: it must never block the search.
+        """
+        try:
+            sampled, missing = self.searcher.sample_missing_footprint(
+                collection, product_type, baseline, start, end
+            )
+        except (AuthenticationError, CredentialsError):
+            raise
+        except Exception as e:
+            logger.debug(f"Could not sample {product_type} footprints: {e}")
+            return
+        if not missing:
+            return
+        if missing == sampled:
+            logger.warning(
+                f"{product_type} items have no footprint in MAAP; a spatial search will find nothing"
+            )
+        else:
+            logger.warning(
+                f"{product_type} has items without footprint in MAAP; a spatial search cannot find them"
+            )
 
     def _check_queryables(
         self, collection: str, orbit: Optional[int], extra: Optional[dict[str, list[str]]]
@@ -968,6 +1012,7 @@ class MaapClient:
         reverse: bool = False,
         filters: Optional[dict[str, FilterValues]] = None,
         all_versions: bool = False,
+        area: Optional[SpatialFilter] = None,
     ) -> DownloadResult:
         """
         Search + download in one step.
@@ -989,6 +1034,7 @@ class MaapClient:
             filters: Mission filters, option -> values (see search())
             all_versions: Download every version of a deduplicated granule
                 instead of keeping only the earliest-created one
+            area: Server-side area filter (see search())
 
         Raises:
             InvalidRequestError: If orbit is used with start/end, or start > end,
@@ -1017,6 +1063,7 @@ class MaapClient:
             format=format,
             reverse=reverse,
             filters=filters,
+            area=area,
         )
 
         # Download (URLs are already ordered by search; no need to sort again)
@@ -1048,6 +1095,7 @@ class MaapClient:
         max_consecutive_failures: Optional[int] = None,
         filters: Optional[dict[str, FilterValues]] = None,
         all_versions: bool = False,
+        area: Optional[SpatialFilter] = None,
     ) -> SyncResult:
         """
         Incremental sync: search + download + state tracking.
@@ -1075,6 +1123,9 @@ class MaapClient:
             all_versions: Download every version of a deduplicated granule
                 instead of keeping only the earliest-created one; versions an
                 earlier sync skipped stay marked as downloaded in the registry
+            area: Server-side area filter (see search()); state is per-URL,
+                so syncs with an area are safe. Days are still searched one
+                by one, so a long range takes as long as without an area
 
         Raises:
             InvalidRequestError: If start > end or datetimes not timezone-aware,
@@ -1119,11 +1170,15 @@ class MaapClient:
             return result
         if not baseline:
             logger.info(f"Syncing all baselines: {', '.join(b.upper() for b in baselines)}...")
+        if area:
+            self._warn_missing_footprint(collection, product_type, None, start, end)
 
         for bl in baselines:
             logger.info(f"Syncing {collection}/{product_type}/{bl.upper()}...")
             logger.info(f"  {to_zulu(start)}")
             logger.info(f"  {to_zulu(end)}")
+            if area:
+                logger.info(f"  area: {area.describe()}")
 
             try:
                 tracker = self.get_tracker(collection, product_type, bl)
@@ -1143,6 +1198,7 @@ class MaapClient:
                     format=format,
                     reverse=reverse,
                     extra=extra,
+                    area=area,
                 ):
                     if day_urls:
                         # An unreadable baseline fails before the day is registered
