@@ -16,6 +16,7 @@ from maap_client.exceptions import (
     InvalidRequestError,
     MaapError,
 )
+from maap_client.spatial import SpatialFilter
 from maap_client.types import DownloadResult, GranuleInfo, SearchResult, SyncResult
 
 __all__ = [
@@ -27,6 +28,8 @@ __all__ = [
     # Catalog
     "Catalog",
     "BaselineInfo",
+    # Search area
+    "SpatialFilter",
     # Result types
     "SearchResult",
     "DownloadResult",
