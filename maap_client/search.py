@@ -65,6 +65,7 @@ from maap_client.paths import (
     extract_info,
     parse_with_baseline,
 )
+from maap_client.spatial import SpatialFilter
 from maap_client.types import GranuleInfo
 from maap_client.utils import (
     format_time_range,
@@ -80,6 +81,8 @@ logger = logging.getLogger(__name__)
 
 # How many skipped item ids the missing-format warning lists.
 MISSING_FORMAT_IDS_SHOWN = 5
+# Items sampled to warn that a spatial search cannot find items without footprint.
+FOOTPRINT_SAMPLE_SIZE = 10
 
 
 def select_asset_urls(assets: Mapping[str, str], formats: Sequence[str]) -> list[str]:
@@ -128,6 +131,16 @@ def _first_products(urls: list[str], max_items: int) -> list[str]:
             kept.add(key)
         result.append(url)
     return result
+
+
+def _area_kwargs(area: Optional[SpatialFilter]) -> dict:
+    """The STAC search kwargs of an area (none without one, so the request is unchanged)."""
+    return area.stac_kwargs() if area else {}
+
+
+def _area_text(area: Optional[SpatialFilter]) -> str:
+    """The area for a log line ('' without one)."""
+    return f" in {area.describe()}" if area else ""
 
 
 @contextmanager
@@ -467,11 +480,16 @@ class MaapSearcher:
         return self._matched(collection, self._build_filter(product_type, baseline=baseline), start, end)
 
     def _matched(
-        self, collection: str, filter_str: str, start: Optional[datetime], end: Optional[datetime]
+        self,
+        collection: str,
+        filter_str: str,
+        start: Optional[datetime],
+        end: Optional[datetime],
+        area: Optional[SpatialFilter] = None,
     ) -> Optional[int]:
         """
-        The server's numberMatched for a filter and datetime window (one
-        request), or None when the response carries none (unknown, not 0).
+        The server's numberMatched for a filter, datetime window and optional
+        area (one request), or None when the response carries none (unknown, not 0).
         """
         datetime_arg = (start, end) if start is not None and end is not None else None
         search = self.client.search(
@@ -480,6 +498,7 @@ class MaapSearcher:
             datetime=datetime_arg,
             method="GET",
             max_items=150,
+            **_area_kwargs(area),
         )
         with _rejected_as_invalid():
             return search.matched()
@@ -491,6 +510,33 @@ class MaapSearcher:
         """
         filter_str = f"{self._build_filter(product_type)} AND version IS NOT NULL"
         return self._matched(collection, filter_str, None, None)
+
+    def sample_missing_footprint(
+        self,
+        collection: str,
+        product_type: str,
+        baseline: Optional[str],
+        start: Optional[datetime],
+        end: Optional[datetime],
+    ) -> tuple[int, int]:
+        """
+        (items sampled, items without footprint) among up to
+        FOOTPRINT_SAMPLE_SIZE items of the product in the window, searched
+        without area or mission filters (one request). MAAP never matches an
+        item without footprint in a spatial search.
+        """
+        datetime_arg = (start, end) if start is not None and end is not None else None
+        search = self.client.search(
+            collections=[collection],
+            filter=self._build_filter(product_type, baseline=baseline),
+            filter_lang="cql2-text",
+            datetime=datetime_arg,
+            method="GET",
+            max_items=FOOTPRINT_SAMPLE_SIZE,
+        )
+        with _rejected_as_invalid():
+            items = list(search.items())
+        return len(items), sum(1 for item in items if not item.geometry)
 
     def search_baselines(
         self,
@@ -636,6 +682,7 @@ class MaapSearcher:
         reverse: bool = False,
         on_day: Optional[Callable[[list[str]], None]] = None,
         extra: Optional[dict[str, list[str]]] = None,
+        area: Optional[SpatialFilter] = None,
     ) -> list[str]:
         """
         Search for download URLs for matching products.
@@ -650,6 +697,9 @@ class MaapSearcher:
             on_day: Called with each day's URLs as found (day-by-day path only).
                 Durability hook for incremental persistence.
             extra: Mission queryables -> accepted values (see _build_filter).
+            area: Server-side area filter; it also applies to the count that
+                picks the single paged search, so a small area over a long
+                range is fetched in one search.
 
         Returns:
             List of product URLs
@@ -665,13 +715,17 @@ class MaapSearcher:
         # One request for short ranges (≤10 days) and sparse products; a long
         # range falls back to day by day when the count or the search fails
         if period_days <= 10:
-            urls = self._search_range(collection, product_type, baseline, filter_str, start, end, format, verbose)
+            urls = self._search_range(
+                collection, product_type, baseline, filter_str, start, end, format, verbose, area
+            )
         else:
             try:
-                count = self._matched(collection, filter_str, start, end)
+                # area passed positionally: tests stub _matched as (self, *args)
+                count = self._matched(collection, filter_str, start, end, area)
                 if count is not None and count <= period_days:
                     urls = self._search_range(
-                        collection, product_type, baseline, filter_str, start, end, format, verbose
+                        collection, product_type, baseline, filter_str, start, end, format, verbose,
+                        area,
                     )
             except (AuthenticationError, CredentialsError, InvalidRequestError):
                 raise
@@ -693,6 +747,7 @@ class MaapSearcher:
                 format=format,
                 reverse=reverse,
                 extra=extra,
+                area=area,
             )
             for day_urls in days:
                 if on_day and day_urls and len(products) < max_items:
@@ -704,7 +759,7 @@ class MaapSearcher:
                     # retry the days that failed before them
                     days.close()
                     for recovered in self.retry_failed_days(
-                        collection, product_type, baseline, format=format, extra=extra
+                        collection, product_type, baseline, format=format, extra=extra, area=area
                     ):
                         urls.extend(recovered)
                     self._warn_missing_format()
@@ -725,17 +780,22 @@ class MaapSearcher:
         end: datetime,
         format: Optional[str],
         verbose: bool,
+        area: Optional[SpatialFilter] = None,
     ) -> list[str]:
         """Every URL of the range in one paged search (search_urls cuts it to max_items once sorted)."""
         if verbose:
             bl_str = f"/{baseline}" if baseline else ""
-            logger.info(f"Searching {collection} {product_type}{bl_str}{format_time_range(start, end)}...")
+            logger.info(
+                f"Searching {collection} {product_type}{bl_str}"
+                f"{format_time_range(start, end)}{_area_text(area)}..."
+            )
         search = self.client.search(
             collections=[collection],
             filter=filter_str,
             filter_lang="cql2-text",
             datetime=(start, end),
             method="GET",
+            **_area_kwargs(area),
         )
         urls = self._clean_search_results(search, start, end, format=format, baseline=baseline)
         if verbose:
@@ -753,6 +813,7 @@ class MaapSearcher:
         verbose: bool = False,
         format: Optional[str] = None,
         extra: Optional[dict[str, list[str]]] = None,
+        area: Optional[SpatialFilter] = None,
     ) -> list[str]:
         """
         Search for product URLs by orbit number, optionally restricted by
@@ -761,6 +822,7 @@ class MaapSearcher:
         Args:
             orbit: Absolute orbit number (e.g. 1525)
             extra: Mission queryables -> accepted values (see _build_filter).
+            area: Server-side area filter.
 
         Returns:
             List of product URLs matching the orbit (and extra, if given)
@@ -779,7 +841,8 @@ class MaapSearcher:
                 f" {name} {','.join(values)}" for name, values in (extra or {}).items()
             )
             logger.info(
-                f"Searching {collection} {product_type}{bl_str} orbit {orbit}{extra_str}..."
+                f"Searching {collection} {product_type}{bl_str} orbit {orbit}{extra_str}"
+                f"{_area_text(area)}..."
             )
 
         filter_str = self._build_filter(product_type, baseline=baseline, orbit=orbit, extra=extra)
@@ -791,6 +854,7 @@ class MaapSearcher:
             filter_lang="cql2-text",
             method="GET",
             max_items=max_items,
+            **_area_kwargs(area),
         )
 
         self.last_missing_format = []
@@ -812,6 +876,7 @@ class MaapSearcher:
         format: Optional[str] = None,
         reverse: bool = False,
         extra: Optional[dict[str, list[str]]] = None,
+        area: Optional[SpatialFilter] = None,
     ) -> Iterator[list[str]]:
         """
         Generator that searches day-by-day over a time range.
@@ -824,6 +889,7 @@ class MaapSearcher:
         Args:
             reverse: If True, iterate days from end to start (newest first).
             extra: Mission queryables -> accepted values (see _build_filter).
+            area: Server-side area filter (also on the failed-day retries).
 
         Yields:
             List of URLs for each day in the range
@@ -851,6 +917,7 @@ class MaapSearcher:
                     datetime=datetime_arg,
                     method="GET",
                     max_items=max_items,
+                    **_area_kwargs(area),
                 )
                 urls = self._clean_search_results(
                     search, day_start, day_end, format=format, baseline=baseline
@@ -879,7 +946,10 @@ class MaapSearcher:
                 start_str = day_start.strftime("%Y-%m-%dT%H:%M:%SZ")
                 end_str = day_end.strftime("%Y-%m-%dT%H:%M:%SZ")
                 width = len(str(total_days))
-                logger.info(f"[{i+1:{width}d}/{total_days}] {start_str} -> {end_str}... found {len(urls)} {bl_str}")
+                logger.info(
+                    f"[{i+1:{width}d}/{total_days}] {start_str} -> {end_str}{_area_text(area)}... "
+                    f"found {len(urls)} {bl_str}"
+                )
 
             yield urls
 
@@ -887,7 +957,7 @@ class MaapSearcher:
         # finishes, transient blips have usually passed; only days failing
         # both passes are reported.
         yield from self.retry_failed_days(
-            collection, product_type, baseline, max_items, format, extra
+            collection, product_type, baseline, max_items, format, extra, area
         )
         self._warn_missing_format()
 
@@ -899,6 +969,7 @@ class MaapSearcher:
         max_items: int = 50000,
         format: Optional[str] = None,
         extra: Optional[dict[str, list[str]]] = None,
+        area: Optional[SpatialFilter] = None,
     ) -> Iterator[list[str]]:
         """
         Retry once each day of pending_retry (the days search_urls_iter_day
@@ -925,6 +996,7 @@ class MaapSearcher:
                     datetime=datetime_arg,
                     method="GET",
                     max_items=max_items,
+                    **_area_kwargs(area),
                 )
                 urls = self._clean_search_results(
                     search, day_start, day_end, format=format, baseline=baseline
