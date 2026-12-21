@@ -1,46 +1,46 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
   "description": "Queryable names for the STAC API Item Search filter.",
   "type": "object",
   "title": "Queryables for EarthCAREOrbitData_MAAP collection",
   "$id": "https://catalog.maap.eo.esa.int/catalogue/collections/EarthCAREOrbitData_MAAP/queryables",
   "collection": "EarthCAREOrbitData_MAAP",
   "properties": {
-    "acquisitionType": {
-      "description": "Used to distinguish at a high level the appropriateness of the acquisition for \"general\" use, whether the product is a nominal acquisition, special calibration product or other",
-      "title": "Acquisition type",
-      "type": "string",
-      "enum": [
-        "NOMINAL"
-      ]
-    },
-    "missionPhase": {
-      "description": "Mission phase, each one has a specific objective for the mission. Values are mission-specific.",
-      "title": "Mission phase",
-      "type": "string",
-      "enum": [
-        "Routine"
-      ]
-    },
-    "processingDate": {
-      "format": "date-time",
-      "description": "A date interval requesting entries processed within a given time interval",
-      "title": "Processing date",
-      "type": "string"
-    },
-    "instrument": {
-      "description": "The instrument (e.g. MERIS, AATSR, ASAR, HRVIR. SAR)",
-      "title": "Instrument",
-      "type": "string",
-      "enum": [
-        "AUX"
-      ]
-    },
-    "creationDate": {
+    "created": {
       "format": "date-time",
       "description": "The date when the metadata item was ingested for the first time (i.e. inserted) in the catalogue",
       "title": "Creation date",
       "type": "string"
+    },
+    "externalId": {
+      "description": "Search by external identifier",
+      "title": "External identifiers",
+      "type": "string"
+    },
+    "product:type": {
+      "description": "A string identifying the entry type",
+      "title": "Product type",
+      "type": "string",
+      "enum": [
+        "AUX_ORBPRE",
+        "GEO_ATTOBS",
+        "GEO_ORBOBS",
+        "MPL_ORBSCT"
+      ]
+    },
+    "published": {
+      "description": "The time when the result became available (e.g. if postprocessing or laboratory analysis is required, it might be different to the phenomenonTime). dateTime in ISO 8601 format (CCYY-MM- DDThh:mm[:ss[.cc]]Z)",
+      "title": "Availability time",
+      "type": "string"
+    },
+    "version": {
+      "description": "The version of the product",
+      "title": "Product version",
+      "type": "string",
+      "enum": [
+        "aa",
+        "ca"
+      ]
     },
     "platform": {
       "description": "The platform short name",
@@ -50,23 +50,22 @@
         "EarthCARE"
       ]
     },
-    "uid": {
-      "description": "Item identifier",
-      "title": "Item ID",
+    "q": {
+      "description": "Free text search term",
+      "title": "API Records Query",
       "type": "string"
     },
-    "modificationDate": {
-      "format": "date-time",
-      "description": "The date when the metadata item was last modified (i.e. updated) in the catalogue",
-      "title": "Modification date",
+    "datetime": {
+      "description": "Temporal interval to search",
+      "title": "Datetime",
       "type": "string"
     },
-    "productVersion": {
-      "description": "The version of the product",
-      "title": "Product version",
+    "instruments": {
+      "description": "The instrument (e.g. MERIS, AATSR, ASAR, HRVIR. SAR)",
+      "title": "Instrument",
       "type": "string",
       "enum": [
-        "aa"
+        "AUX"
       ]
     },
     "sensorType": {
@@ -74,15 +73,26 @@
       "title": "Sensor type",
       "type": "string"
     },
-    "productionStatus": {
+    "product:status": {
       "description": "The status of the entry",
       "title": "Production status",
       "type": "string",
       "enum": [
-        "ARCHIVED"
+        "archived"
       ]
     },
-    "sensorMode": {
+    "processing:datetime": {
+      "format": "date-time",
+      "description": "A date interval requesting entries processed within a given time interval",
+      "title": "Processing date",
+      "type": "string"
+    },
+    "id": {
+      "description": "Item identifier",
+      "title": "Item ID",
+      "type": "string"
+    },
+    "eopf:instrument_mode": {
       "description": "The sensor mode",
       "title": "Sensor mode",
       "type": "string",
@@ -90,14 +100,42 @@
         "AUX"
       ]
     },
-    "productType": {
-      "description": "A string identifying the entry type",
-      "title": "Product type",
+    "eofeos:mission_phase": {
+      "description": "Mission phase, each one has a specific objective for the mission. Values are mission-specific.",
+      "title": "Mission phase",
       "type": "string",
       "enum": [
-        "AUX_ORBPRE",
-        "MPL_ORBSCT"
+        "Routine"
       ]
+    },
+    "track": {
+      "description": "The orbit track",
+      "title": "Track",
+      "type": "string"
+    },
+    "sat:absolute_orbit": {
+      "description": "The acquisition orbit number",
+      "title": "Orbit number",
+      "type": "integer"
+    },
+    "updated": {
+      "format": "date-time",
+      "description": "The date when the metadata item was last modified (i.e. updated) in the catalogue",
+      "title": "Modification date",
+      "type": "string"
+    },
+    "product:acquisition_type": {
+      "description": "Used to distinguish at a high level the appropriateness of the acquisition for \"general\" use, whether the product is a nominal acquisition, special calibration product or other",
+      "title": "Acquisition type",
+      "type": "string",
+      "enum": [
+        "nominal"
+      ]
+    },
+    "frame": {
+      "description": "The orbit frame",
+      "title": "Frame",
+      "type": "string"
     }
   }
 }
