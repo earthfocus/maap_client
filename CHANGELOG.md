@@ -2,9 +2,6 @@
 
 ## 0.3.2
 
-**Upgrade required:** 0.3.1 and earlier build filters with names MAAP no longer
-supports, so their searches fail with HTTP 400.
-
 ### Added
 
 - Search by area: `--bbox W S E N` and `--point LON LAT --radius KM` on `search`, `get`
@@ -13,17 +10,18 @@ supports, so their searches fail with HTTP 400.
   filters. The client samples up to 10 of the product's items and warns when any has no
   footprint, which a search by area cannot find.
 
+### Changed
+
+- Searches filter on `product:type`, `version` and `sat:absolute_orbit`, the names the
+  MAAP queryables advertise, instead of `productType`, `productVersion` and
+  `orbitNumber`. MAAP still accepts the old names, so 0.3.1 and earlier keep working.
+
 ### Fixed
 
 - `sync --max-items` counts pending products over all baselines, as documented, never
   splitting a product's files: it counted files, and per baseline, so `sync -n 10`
   over three baselines could download 30 files and leave a multi-file product half
   downloaded until the next run.
-- Searches filter on `product:type`, `version` and `sat:absolute_orbit`, the names the
-  MAAP queryables advertise, instead of `productType`, `productVersion` and
-  `orbitNumber`: some MAAP nodes reject the old names with HTTP 400 ("The parameter
-  'productType' is not supported"), which made catalog builds and searches fail
-  intermittently.
 
 ## 0.3.1
 

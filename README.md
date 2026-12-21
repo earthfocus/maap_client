@@ -8,11 +8,6 @@
 > `maap search EarthCAREL2Validated_MAAP CPR_CLD_2A --date 2025-10-02 --bbox -10 35 30 60`.
 > See [Search by area](#search-by-area).
 
-> [!CAUTION]
-> **Upgrade required.** maap-client 0.3.1 and earlier search with filter names
-> (`productType`, `productVersion`, `orbitNumber`) that MAAP no longer supports, so
-> searches fail with HTTP 400. Upgrade with `pip install -U maap-client`.
-
 A Python client for ESA MAAP satellite data, with a CLI (`maap`) and a Python library.
 It browses the MAAP catalogue, searches products by date, orbit, area or mission-specific
 filters, and downloads them with your MAAP credentials into a predictable dated layout,
