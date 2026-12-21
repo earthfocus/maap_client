@@ -330,16 +330,16 @@ class MaapSearcher:
 
         extra maps mission queryables to accepted values; names with a
         namespace (``eofeos:repeat_cycle_id``) are double-quoted. NO_BASELINE
-        adds no productVersion clause (those items have no version), so a
+        adds no version clause (those items have no version), so a
         NO_BASELINE count or existence check matches every item of the type:
         this assumes the types a mission declares without baseline never carry
         a version (verified on the fixture items, see no_baseline_products).
         """
-        parts = [f"productType = '{product_type}'"]
+        parts = [f"\"product:type\" = '{product_type}'"]
         if baseline and normalize_baseline(baseline) != NO_BASELINE:
-            parts.append(f"productVersion = '{baseline}'")
+            parts.append(f"version = '{baseline}'")
         if orbit is not None:
-            parts.append(f"orbitNumber = {orbit}")
+            parts.append(f'"sat:absolute_orbit" = {orbit}')
         for queryable, values in (extra or {}).items():
             if not values:
                 continue
@@ -362,7 +362,7 @@ class MaapSearcher:
         """Process STAC search results into sorted URLs.
 
         With baseline NO_BASELINE only URLs whose parsed baseline is
-        NO_BASELINE are kept (the query has no productVersion clause).
+        NO_BASELINE are kept (the query has no version clause).
 
         Returns:
             List of sorted product URLs
@@ -489,7 +489,7 @@ class MaapSearcher:
         Number of items of the product that carry a catalogue version (one
         fast request), or None when the server reports no count.
         """
-        filter_str = f"{self._build_filter(product_type)} AND productVersion IS NOT NULL"
+        filter_str = f"{self._build_filter(product_type)} AND version IS NOT NULL"
         return self._matched(collection, filter_str, None, None)
 
     def search_baselines(

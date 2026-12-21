@@ -310,7 +310,7 @@ class CatalogCollectionManager(CatalogManager):
                     ex_range = existing.time_range() if existing else None
 
                     # Authoritative recount first for known baselines: the
-                    # server's total matched for productType+productVersion,
+                    # server's total matched for product:type+version,
                     # no time filter. Additions anywhere raise the total, so
                     # an unchanged one means no new data and the gap fetches
                     # below are skipped (edges moving while the count stays
